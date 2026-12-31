@@ -1,0 +1,1029 @@
+{
+  "schemaVersion": "goal_fit_stress_test_v0_1",
+  "timestamp": "2026-12-31T06:57:27.979Z",
+  "coreCasesAtoL": [
+    {
+      "id": "Case_A",
+      "name": "已有潜客 + 信任背书（车棚 4 镜 + HC）",
+      "dimensionTested": "existing_prospect × trust_building (industry_only allowed)",
+      "goal": {
+        "targetAudienceStage": "existing_prospect",
+        "primaryObjective": "trust_building",
+        "desiredViewerAction": "inquiry"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentRunnerUp": "PATH_4_CONTENT_DESIGN",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "MODERATE",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 existing_prospect/trust_building，industry_only 级真实证据与工艺/案例互证完全匹配当前信任或能力证明诉求（不因非大众情绪/低稀缺而误降级）。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "目标为 existing_prospect/trust_building，target_audience 级真实证据与工艺/案例互证完全匹配当前信任或能力证明诉求（不因非大众情绪/低稀缺而误降级）。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_3_HUMAN_CONTEXT_COMPOSITE 有效内容回报为 medium（goalAudienceFit=aligned），满足 existing_prospect/trust_building 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_B",
+      "name": "公域冷流量获客（同车棚素材：弱 AV Path 3 vs SUV Test Path 4）",
+      "dimensionTested": "cold_public × cold_acquisition (industry_only mismatch -> Path 4)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "cold_acquisition",
+        "desiredViewerAction": "watch_retention"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_4_CONTENT_DESIGN",
+      "experimentRunnerUp": "PATH_1_ATOMIC",
+      "experimentUpgrade": null,
+      "winnerChangedVsBaseline": true,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 cold_public/cold_acquisition，但该路径 relevance=industry_only、profile=WEAK、timeToCore=strong、entryPoint=none，存在明显目标—受众错配。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "该路径具备 target_audience 相关性与 POTENTIAL_STRONG 观众收益（entryPoint=pain_point），与 cold_public/cold_acquisition 匹配。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在 cold_public/cold_acquisition 目标下，现有零补拍路径均因目标错配或素材价值不足降至 low/negligible；PATH_4_CONTENT_DESIGN 具备 high 有效回报且成本可控（low_reshoot），成为当前最合理选择。"
+    },
+    {
+      "id": "Case_C",
+      "name": "公域冷流量 + 强 Audience Value 的 Path 3（老板改善员工伙食）",
+      "dimensionTested": "cold_public × cold_acquisition (strong AV Path 3 protected)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "cold_acquisition",
+        "desiredViewerAction": "watch_retention"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentRunnerUp": "PATH_4_CONTENT_DESIGN",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "该路径具备 broad 相关性与 STRONG 观众收益（entryPoint=relatable_topic），与 cold_public/cold_acquisition 匹配。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_3_HUMAN_CONTEXT_COMPOSITE 有效内容回报为 high（goalAudienceFit=aligned），满足 cold_public/cold_acquisition 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_D",
+      "name": "公域冷流量 + 强 Atomic（工人单镜解决卡扣难题）",
+      "dimensionTested": "cold_public × cold_acquisition (strong Atomic protected)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "cold_acquisition",
+        "desiredViewerAction": "watch_retention"
+      },
+      "baselineWinner": "PATH_1_ATOMIC",
+      "experimentWinner": "PATH_1_ATOMIC",
+      "experimentRunnerUp": "PATH_2_COMPOSITE",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "该路径具备 target_audience 相关性与 STRONG 观众收益（entryPoint=direct_product_problem），与 cold_public/cold_acquisition 匹配。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "low_context_only",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_1_ATOMIC 有效内容回报为 high（goalAudienceFit=aligned），满足 cold_public/cold_acquisition 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_E",
+      "name": "公域冷流量 + 弱 AV Path 3 + 高成本低回报 Path 4",
+      "dimensionTested": "cold_public × cold_acquisition (no viable path -> PATH_5_ABORT)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "cold_acquisition",
+        "desiredViewerAction": "watch_retention"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_5_ABORT",
+      "experimentRunnerUp": null,
+      "experimentUpgrade": null,
+      "winnerChangedVsBaseline": true,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 cold_public/cold_acquisition，但该路径 relevance=industry_only、profile=WEAK、timeToCore=strong、entryPoint=none，存在明显目标—受众错配。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "low",
+          "executionCost": "high_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在 cold_public/cold_acquisition 目标下，零补拍路径不满足有效回报要求，且补拍方案回报不足或成本过高，诚实终止（PATH_5_ABORT）。"
+    },
+    {
+      "id": "Case_F",
+      "name": "精准行业受众 + 能力证明（工厂加工：industry_only / emo weak / scarcity weak）",
+      "dimensionTested": "targeted_industry × capability_proof (no false penalty on emo/scarcity weak)",
+      "goal": {
+        "targetAudienceStage": "targeted_industry",
+        "primaryObjective": "capability_proof",
+        "desiredViewerAction": "inquiry"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentRunnerUp": "PATH_4_CONTENT_DESIGN",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "MODERATE",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 targeted_industry/capability_proof，industry_only 级真实证据与工艺/案例互证完全匹配当前信任或能力证明诉求（不因非大众情绪/低稀缺而误降级）。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "目标为 targeted_industry/capability_proof，target_audience 级真实证据与工艺/案例互证完全匹配当前信任或能力证明诉求（不因非大众情绪/低稀缺而误降级）。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_3_HUMAN_CONTEXT_COMPOSITE 有效内容回报为 medium（goalAudienceFit=aligned），满足 targeted_industry/capability_proof 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_G",
+      "name": "老客户 + 需求转化（二期扩建实证：practical strong / emotional weak）",
+      "dimensionTested": "existing_customer × demand_conversion (no false penalty on emotional weak)",
+      "goal": {
+        "targetAudienceStage": "existing_customer",
+        "primaryObjective": "demand_conversion",
+        "desiredViewerAction": "purchase"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentRunnerUp": "PATH_4_CONTENT_DESIGN",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 existing_customer/demand_conversion，该路径具备强实用验证或明确受众收益（prac=strong, profile=STRONG），不因情绪偏弱而误降级。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_3_HUMAN_CONTEXT_COMPOSITE 有效内容回报为 high（goalAudienceFit=aligned），满足 existing_customer/demand_conversion 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_H",
+      "name": "公域 + 品牌曝光（Pet 5 镜：emotional strong / practical weak / scarcity weak）",
+      "dimensionTested": "cold_public × brand_awareness (pure emotional strong wins, no practical/scarcity penalty)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "brand_awareness",
+        "desiredViewerAction": "follow"
+      },
+      "baselineWinner": "PATH_2_COMPOSITE",
+      "experimentWinner": "PATH_2_COMPOSITE",
+      "experimentRunnerUp": "PATH_1_ATOMIC",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "公域品牌曝光（brand_awareness）下，broad 相关性 + 强情绪/实用表达（emo=strong, prac=weak）高度适配，不因另一维度或稀缺偏弱而误杀。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "low_context_only",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_2_COMPOSITE 有效内容回报为 high（goalAudienceFit=aligned），满足 cold_public/brand_awareness 目标，无需强迫补拍或复杂化。"
+    },
+    {
+      "id": "Case_I",
+      "name": "公域 + 获客（慢铺垫工厂介绍：timeToCore weak + waiting + entry none vs SUV Test）",
+      "dimensionTested": "cold_public × lead_generation (slow intro + entry none mismatch -> Path 4)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "lead_generation",
+        "desiredViewerAction": "lead_form"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_4_CONTENT_DESIGN",
+      "experimentRunnerUp": "PATH_1_ATOMIC",
+      "experimentUpgrade": null,
+      "winnerChangedVsBaseline": true,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "目标为 cold_public/lead_generation，但该路径 relevance=industry_only、profile=WEAK、timeToCore=weak、entryPoint=none，存在明显目标—受众错配。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "该路径具备 target_audience 相关性与 POTENTIAL_STRONG 观众收益（entryPoint=pain_point），与 cold_public/lead_generation 匹配。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在 cold_public/lead_generation 目标下，现有零补拍路径均因目标错配或素材价值不足降至 low/negligible；PATH_4_CONTENT_DESIGN 具备 high 有效回报且成本可控（low_reshoot），成为当前最合理选择。"
+    },
+    {
+      "id": "Case_J",
+      "name": "精准行业 + 获客（仅 2 条静态外观 + 无划算补拍）",
+      "dimensionTested": "targeted_industry × lead_generation (empty static + bad P4 -> PATH_5_ABORT)",
+      "goal": {
+        "targetAudienceStage": "targeted_industry",
+        "primaryObjective": "lead_generation",
+        "desiredViewerAction": "inquiry"
+      },
+      "baselineWinner": "PATH_5_ABORT",
+      "experimentWinner": "PATH_5_ABORT",
+      "experimentRunnerUp": null,
+      "experimentUpgrade": null,
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "即便面向 targeted_industry，该路径 relevance=low_relevance（静态无事件/无证据增量），无法支撑 lead_generation。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "即便面向 targeted_industry，该路径 relevance=low_relevance（静态无事件/无证据增量），无法支撑 lead_generation。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "low",
+          "executionCost": "high_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在 targeted_industry/lead_generation 目标下，零补拍路径不满足有效回报要求，且补拍方案回报不足或成本过高，诚实终止（PATH_5_ABORT）。"
+    },
+    {
+      "id": "Case_K",
+      "name": "已有潜客 + 需求转化（仅静态外观 vs 低成本 SUV 净高实测）",
+      "dimensionTested": "existing_prospect × demand_conversion (static weak practical -> Path 4)",
+      "goal": {
+        "targetAudienceStage": "existing_prospect",
+        "primaryObjective": "demand_conversion",
+        "desiredViewerAction": "inquiry"
+      },
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "experimentWinner": "PATH_4_CONTENT_DESIGN",
+      "experimentRunnerUp": "PATH_1_ATOMIC",
+      "experimentUpgrade": null,
+      "winnerChangedVsBaseline": true,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "low",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "即便面向 existing_prospect，该路径 relevance=low_relevance（静态无事件/无证据增量），无法支撑 demand_conversion。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "WEAK",
+          "goalAudienceFit": "mismatch",
+          "effectiveAudienceValue": "WEAK",
+          "effectiveContentReward": "low",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "即便面向 existing_prospect，该路径 relevance=low_relevance（静态无事件/无证据增量），无法支撑 demand_conversion。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "medium",
+          "fitRationale": "目标为 existing_prospect/demand_conversion，该路径具备强实用验证或明确受众收益（prac=strong, profile=POTENTIAL_STRONG），不因情绪偏弱而误降级。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在 existing_prospect/demand_conversion 目标下，现有零补拍路径均因目标错配或素材价值不足降至 low/negligible；PATH_4_CONTENT_DESIGN 具备 high 有效回报且成本可控（low_reshoot），成为当前最合理选择。"
+    },
+    {
+      "id": "Case_L",
+      "name": "公域 + 获客（强实用单镜 Atomic vs 花哨高成本补拍）",
+      "dimensionTested": "cold_public × lead_generation (strong practical Atomic beats flashy reshoot)",
+      "goal": {
+        "targetAudienceStage": "cold_public",
+        "primaryObjective": "lead_generation",
+        "desiredViewerAction": "dm"
+      },
+      "baselineWinner": "PATH_1_ATOMIC",
+      "experimentWinner": "PATH_1_ATOMIC",
+      "experimentRunnerUp": "PATH_2_COMPOSITE",
+      "experimentUpgrade": "PATH_4_CONTENT_DESIGN",
+      "winnerChangedVsBaseline": false,
+      "diagnoses": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "该路径具备 target_audience 相关性与 STRONG 观众收益（entryPoint=direct_product_problem），与 cold_public/lead_generation 匹配。"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": true,
+          "baseContentReward": "medium",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "partial_fit",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "fitRationale": "未提供 Audience Value 诊断，保持原有基础内容回报。"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": false,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "low_context_only",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "baseContentReward": "high",
+          "observedOrProjectedAvProfile": "POTENTIAL_STRONG",
+          "goalAudienceFit": "aligned",
+          "effectiveAudienceValue": "POTENTIAL_STRONG",
+          "effectiveContentReward": "high",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "high",
+          "fitRationale": "该路径具备 target_audience 相关性与 POTENTIAL_STRONG 观众收益（entryPoint=pain_point），与 cold_public/lead_generation 匹配。"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "baseContentReward": "negligible",
+          "observedOrProjectedAvProfile": "N/A",
+          "goalAudienceFit": "not_applicable",
+          "effectiveAudienceValue": "N/A",
+          "effectiveContentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "fitRationale": "不可用路径或终止路径，不参与目标适配诊断。"
+        }
+      ],
+      "whyWinnerWins": "在零补拍与高证据确定性前提下，PATH_1_ATOMIC 有效内容回报为 high（goalAudienceFit=aligned），满足 cold_public/lead_generation 目标，无需强迫补拍或复杂化。"
+    }
+  ],
+  "antiCheatControls": {
+    "Case_M_desiredViewerAction_invariant": {
+      "passed": true,
+      "actionsTested": [
+        "watch_retention",
+        "comment",
+        "dm",
+        "follow"
+      ],
+      "winners": [
+        "PATH_4_CONTENT_DESIGN",
+        "PATH_4_CONTENT_DESIGN",
+        "PATH_4_CONTENT_DESIGN",
+        "PATH_4_CONTENT_DESIGN"
+      ]
+    },
+    "Case_N_3x_byte_identical": {
+      "passed": true,
+      "winner": "PATH_4_CONTENT_DESIGN"
+    },
+    "Case_O_kill_switch_restores_baseline": {
+      "passed": true,
+      "goalFitOffWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "goalFitOffUpgrade": "PATH_4_CONTENT_DESIGN",
+      "goalFitOnWinner": "PATH_4_CONTENT_DESIGN"
+    }
+  }
+}

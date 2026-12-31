@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Distribution Goal v0 + Goal-Fit Shadow** | `PASS / CAUSALITY VALIDATED / NOT FROZEN` | 严格单变量证明：同一车棚素材 + 同一 Human Context + 同一 Audience Value，在 `existing_prospect + trust_building` 下选 `Path 3`，在 `cold_public + cold_acquisition` 下合理转向 `Path 4`；强 AV `Path 3`、强 `Atomic` 不误伤；防作弊对照走 `Path 5 ABORT` | 待做 8 组目标/错配矩阵小型压力测试，确认无系统性偏差后再讨论吸收进正式 `Content Direction` |
+| **Distribution Goal v0 + Goal-Fit Shadow** | `PASS / STRESS TEST v0.1 (15/15) / NOT FROZEN` | 严格单变量 15 Case 压测（A–L 核心矩阵 + M `desiredViewerAction` 不变性 / N 3x 字节一致 / O 关闭恢复 Baseline）全量 15/15 PASS，无系统性偏见，报告见 [docs/goal_fit_stress_v0_1/goal_fit_stress_report.md](./docs/goal_fit_stress_v0_1/goal_fit_stress_report.md) | 具备进入正式 `GoalFitEvaluator` 架构设计条件，当前保持未冻结、0 改动 `backend/` |
 
 ---
 
