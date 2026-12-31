@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `PASS / FROZEN 🔒` | 正式吸收完成：`goalFitTypes.ts` + 独立子模块 `goalFitEvaluator.ts`（只返 `GoalFitResult`，禁总分/概率/直接选 Winner）；`Content Direction` 可选接入 `distributionGoal` + `goalFitEnabled` 开关；A–L + `internal_brand` P/Q（14/14）+ M/N/O + 旧系统兼容 + Evidence Governance + Evaluator 越权断言全部 PASS，报告见 [docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md) | 已封版，等待 `tasks/` 新任务 |
+| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `PASS / DECISION-CHAIN VERIFIED / PENDING ARCHITECTURE REVIEW (NOT FROZEN)` | 已完成决策链审计与最小单入口集成修正：移除旁路 `selectDirectionWithOptionalGoalFit`，唯一正式入口 `runContentDirectionSelectionPoc()` 闭环接入 `GoalFitEvaluator`；A–L + P/Q（14/14）、M/N/O、Integration Tests 1–3、`NOT_YET_OCCURRED_PROPOSAL` 安全审计与全仓 `typecheck` 全部 PASS，等待架构审查后再决定是否冻结。详见 [GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md) 与 [GOAL_FIT_ABSORPTION_V1_REPORT.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md) | 等待架构审查（审查通过后再考虑 Freeze，随后进入 Distribution Goal 真实业务输入设计） |
 
 ---
 

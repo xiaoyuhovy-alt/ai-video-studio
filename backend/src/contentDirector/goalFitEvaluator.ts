@@ -157,7 +157,12 @@ export function evaluateGoalFit(input: GoalFitEvaluationInput): GoalFitResult {
     ) {
       goalFit = 'aligned';
       reasonCode = 'INTERNAL_BRAND_CULTURE_OR_PROOF_ALIGNED';
-      effectiveAudienceValue = profile === 'WEAK' ? 'MODERATE' : profile;
+      effectiveAudienceValue =
+        profile === 'WEAK'
+          ? isProjected
+            ? 'POTENTIAL_MODERATE'
+            : 'MODERATE'
+          : profile;
       rationale = `目标为 internal_brand/${distributionGoal.primaryObjective}，真实团队/工艺/文化实录与内部品牌建设高度适配，不因非公域爆点而降级。`;
     }
   }
@@ -182,13 +187,23 @@ export function evaluateGoalFit(input: GoalFitEvaluationInput): GoalFitResult {
     ) {
       goalFit = 'aligned';
       reasonCode = 'WARM_TRUST_OR_CAPABILITY_ALIGNED';
-      effectiveAudienceValue = profile === 'WEAK' ? 'MODERATE' : profile;
+      effectiveAudienceValue =
+        profile === 'WEAK'
+          ? isProjected
+            ? 'POTENTIAL_MODERATE'
+            : 'MODERATE'
+          : profile;
       rationale = `目标为 ${distributionGoal.targetAudienceStage}/${distributionGoal.primaryObjective}，${rel} 级真实证据与工艺/案例互证完全匹配当前信任或能力证明诉求。`;
     } else if (isConversionOrLead) {
       if (prac === 'strong' || profile === 'STRONG' || profile === 'POTENTIAL_STRONG') {
         goalFit = 'aligned';
         reasonCode = 'CONVERSION_PRACTICAL_PROOF_ALIGNED';
-        effectiveAudienceValue = profile === 'WEAK' ? 'MODERATE' : profile;
+        effectiveAudienceValue =
+        profile === 'WEAK'
+          ? isProjected
+            ? 'POTENTIAL_MODERATE'
+            : 'MODERATE'
+          : profile;
         rationale = `目标为 ${distributionGoal.targetAudienceStage}/${distributionGoal.primaryObjective}，该路径具备强实用验证或明确受众收益（prac=${prac}, profile=${profile}），不因情绪偏弱而误降级。`;
       } else if (prac === 'weak' && !hasQ && entry === 'none') {
         goalFit = 'mismatch';
@@ -202,14 +217,26 @@ export function evaluateGoalFit(input: GoalFitEvaluationInput): GoalFitResult {
   const rewardAdjustment: RewardAdjustmentSignal =
     goalFit === 'mismatch' ? 'downgrade_to_low' : 'keep';
 
+  // Projected Audience Value Safety: never downgrade conditional tag or blur into observed fact
+  const safeEffectiveAudienceValue: GoalFitResult['effectiveAudienceValue'] =
+    isProjected && effectiveAudienceValue === 'STRONG'
+      ? 'POTENTIAL_STRONG'
+      : isProjected && effectiveAudienceValue === 'MODERATE'
+        ? 'POTENTIAL_MODERATE'
+        : effectiveAudienceValue;
+
+  const safeRationale = isProjected
+    ? `【条件性预测/尚未发生，仅用于路径潜力诊断，不构成已实现事实】${rationale}`
+    : rationale;
+
   return {
     schemaVersion: 'goal_fit_result_v1',
     pathId,
     goalFit,
     reasonCode,
-    effectiveAudienceValue,
+    effectiveAudienceValue: safeEffectiveAudienceValue,
     rewardAdjustment,
-    rationale,
+    rationale: safeRationale,
     evidenceRefs,
     isProjectedNotYetOccurred: isProjected,
     desiredViewerActionIgnoredAsBonus: true,

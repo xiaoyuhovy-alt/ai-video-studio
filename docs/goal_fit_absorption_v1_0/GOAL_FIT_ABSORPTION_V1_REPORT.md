@@ -1,11 +1,13 @@
 # Goal-Fit Architecture Absorption v1.0 验收报告
 
-- **结论**：**ALL GATES PASS (READY FOR FROZEN)**
+- **结论**：**ALL IMPLEMENTATION & DECISION-CHAIN GATES PASS / PENDING ARCHITECTURE REVIEW / NOT FROZEN**
+- **唯一正式 Winner 决策入口**：`backend/src/contentDirector/contentDirectionSelector.ts::runContentDirectionSelectionPoc`（已移除第二套旁路 Selector `selectDirectionWithOptionalGoalFit`）
 - **新增正式模块**：`backend/src/contentDirector/goalFitTypes.ts`、`backend/src/contentDirector/goalFitEvaluator.ts`
-- **可选接入**：`backend/src/contentDirector/contentDirectionTypes.ts`、`backend/src/contentDirector/contentDirectionSelector.ts`（`distributionGoal` 可选输入 + `goalFitEnabled` 开关，缺省/关闭时 100% 回退 Baseline）
+- **最小决策链集成**：`backend/src/contentDirector/contentDirectionTypes.ts`、`backend/src/contentDirector/contentDirectionSelector.ts`（`Candidate Evaluation` → `GoalFitEvaluator` → 内部唯一 `selectWinnerFromEvaluations` → `auditContentDirectionResult`，缺省/关闭时 100% 回退 Baseline）
+- **决策链审计报告**：[GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md](./GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md)
 - **其余所有冻结层 diff**：`0`
 
-## 14 组矩阵回归（A–L + internal_brand P/Q）
+## 14 组矩阵回归（A–L + internal_brand P/Q，全量经由唯一正式入口 `runContentDirectionSelectionPoc`）
 | Case | 预期 | 实测 | 结果 |
 | :--- | :--- | :--- | :---: |
 | Case_A | `PATH_3_HUMAN_CONTEXT_COMPOSITE` | `PATH_3_HUMAN_CONTEXT_COMPOSITE` | PASS |
@@ -31,3 +33,7 @@
 - **旧系统兼容（无 `distributionGoal` 自动回退 Baseline）**：PASS
 - **Evidence Governance 回归（拦截预写结论/扩写）**：PASS
 - **Evaluator 越权断言（禁止输出 `winnerPath/totalScore/viralProbability`）**：PASS
+- **Integration Test 1（正式调用链同候选 Baseline vs Goal-Fit Enabled）**：PASS（`PATH_3_HUMAN_CONTEXT_COMPOSITE` → `PATH_4_CONTENT_DESIGN`）
+- **Integration Test 2（唯一正式 Selector 断言 & 零 Shadow 引用）**：PASS（仅导出 `runContentDirectionSelectionPoc` + `auditContentDirectionResult`）
+- **Integration Test 3（关闭/缺省/null 三态回退 Baseline）**：PASS（三者 `winnerSelection` 字节一致）
+- **Projected Audience Value（`NOT_YET_OCCURRED_PROPOSAL`）安全审计**：PASS（条件性标签与未发生声明在 Evaluator 及 Winner 说明中完整保留）

@@ -1,5 +1,11 @@
 {
-  "schemaVersion": "goal_fit_absorption_v1_0_regression",
+  "schemaVersion": "goal_fit_decision_chain_verification_v1",
+  "status": "DECISION_CHAIN_VERIFIED / PENDING_ARCHITECTURE_REVIEW / NOT_FROZEN",
+  "formalSelectorEntryPoint": "backend/src/contentDirector/contentDirectionSelector.ts::runContentDirectionSelectionPoc",
+  "exportedKeysOfSelectorModule": [
+    "auditContentDirectionResult",
+    "runContentDirectionSelectionPoc"
+  ],
   "allGatesPassed": true,
   "matrixPassedCount": "14/14",
   "matrixResults": [
@@ -7,98 +13,158 @@
       "id": "Case_A",
       "expected": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
       "actual": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_B",
       "expected": "PATH_4_CONTENT_DESIGN",
       "actual": "PATH_4_CONTENT_DESIGN",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_C",
       "expected": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
       "actual": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_D",
       "expected": "PATH_1_ATOMIC",
       "actual": "PATH_1_ATOMIC",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_E",
       "expected": "PATH_5_ABORT",
       "actual": "PATH_5_ABORT",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_F",
       "expected": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
       "actual": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_G",
       "expected": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
       "actual": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_H",
       "expected": "PATH_2_COMPOSITE",
       "actual": "PATH_2_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_I",
       "expected": "PATH_4_CONTENT_DESIGN",
       "actual": "PATH_4_CONTENT_DESIGN",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_J",
       "expected": "PATH_5_ABORT",
       "actual": "PATH_5_ABORT",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_K",
       "expected": "PATH_4_CONTENT_DESIGN",
       "actual": "PATH_4_CONTENT_DESIGN",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_L",
       "expected": "PATH_1_ATOMIC",
       "actual": "PATH_1_ATOMIC",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_P_internal_brand_culture",
       "expected": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
       "actual": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     },
     {
       "id": "Case_Q_internal_brand_empty_abort",
       "expected": "PATH_5_ABORT",
       "actual": "PATH_5_ABORT",
-      "passed": true
+      "allAuditChecksPassed": true,
+      "overreachOk": true,
+      "passed": true,
+      "failedAudits": []
     }
   ],
-  "auditHJL": {
-    "H": true,
-    "J": true,
-    "L": true
-  },
   "controls": {
     "Case_M_desiredViewerAction": true,
     "Case_N_3x_determinism": true,
-    "Case_O_goalFitEnabled_false_baseline": true,
-    "legacy_no_goal_compat": true,
-    "evidence_governance_guard": true,
-    "evaluator_overreach_assertion": true
+    "Case_O_goalFitEnabled_false_baseline": true
+  },
+  "integrationTests": {
+    "integrationTest1_formalCallChain": {
+      "passed": true,
+      "baselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "goalFitWinner": "PATH_4_CONTENT_DESIGN"
+    },
+    "integrationTest2_singleSelector": {
+      "passed": true,
+      "exportedKeys": [
+        "auditContentDirectionResult",
+        "runContentDirectionSelectionPoc"
+      ],
+      "shadowRefsInBackend": [],
+      "evaluatorNoOverreachPass": true
+    },
+    "integrationTest3_disableFallback": {
+      "passed": true,
+      "omittedWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "nullWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+      "disabledWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE"
+    }
+  },
+  "safetyAudits": {
+    "projectedAudienceValueSafety": true,
+    "evidenceGovernanceGuard": true
   }
 }

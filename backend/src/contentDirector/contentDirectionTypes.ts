@@ -77,6 +77,13 @@ export interface ContentDirectionPocInput {
   distributionGoal?: DistributionGoalV0 | null;
   /** Explicit kill-switch for Goal-Fit evaluation (defaults to true only when distributionGoal is provided) */
   goalFitEnabled?: boolean;
+  /**
+   * Optional upstream candidate evaluations (Stage 1 output).
+   * When provided, runContentDirectionSelectionPoc() skips re-running Stage 1 LLM evaluation
+   * and feeds these evaluations directly into GoalFitEvaluator (if enabled) and the single
+   * formal Candidate Selection stage.
+   */
+  preEvaluatedPaths?: PathEvaluation[] | null;
 }
 
 export interface ContentDirectionAuditCheck {

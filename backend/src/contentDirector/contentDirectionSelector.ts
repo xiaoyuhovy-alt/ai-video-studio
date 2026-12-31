@@ -1,11 +1,10 @@
 import { callOpenAIChatCompletion, getActiveOpenAIConfig } from '../ai/openaiClient.js';
 import { extractJsonObject } from '../intelligence/materialIntelligence.js';
-import type { AudienceValueValidationResult } from './audienceValueValidationTypes.js';
 import {
   applyGoalFitRewardAdjustment,
   evaluateGoalFit,
 } from './goalFitEvaluator.js';
-import type { DistributionGoalV0, GoalFitResult, GoalFitSummary } from './goalFitTypes.js';
+import type { GoalFitResult, GoalFitSummary } from './goalFitTypes.js';
 import type {
   ConfidenceLevel,
   ContentDirectionAuditCheck,
@@ -394,56 +393,110 @@ export async function runContentDirectionSelectionPoc(
     return { pathEvaluations, winnerSelection, auditChecks, allAuditChecksPassed };
   };
 
-  const comp = await callOpenAIChatCompletion({
-    model: cfg.directorModel,
-    expectJson: true,
-    temperature: 0.15,
-    maxTokens: 4200,
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPayload },
-    ],
-  });
+  let pathEvaluations: PathEvaluation[];
+  let baselineWinnerSelection: ContentDirectionWinnerResult | null = null;
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalTokens = 0;
+  let finalModel = 'pre_evaluated_deterministic';
 
-  let totalPromptTokens = comp.promptTokens;
-  let totalCompletionTokens = comp.completionTokens;
-  let totalTokens = comp.totalTokens;
-  let finalModel = comp.model;
-  let evaluated = parseAndAudit(comp.content);
-
-  // Single deterministic guardrail repair pass if any check failed on attempt 1
-  if (!evaluated.allAuditChecksPassed) {
-    const failedLines = evaluated.auditChecks
-      .filter((c) => !c.passed)
-      .map((c) => `- ${c.checkName}: ${c.detail}`)
-      .join('\n');
-
-    const repairComp = await callOpenAIChatCompletion({
+  if (Array.isArray(input.preEvaluatedPaths) && input.preEvaluatedPaths.length > 0) {
+    const preMap = new Map<ProductionPathId, PathEvaluation>();
+    for (const item of input.preEvaluatedPaths) {
+      preMap.set(item.pathId, item);
+    }
+    pathEvaluations = ALL_PATHS.map(
+      (pid) =>
+        preMap.get(pid) ?? {
+          pathId: pid,
+          applicable: pid === 'PATH_5_ABORT',
+          contentReward: 'negligible',
+          evidenceConfidence: 'none',
+          executionCost: 'none_abort',
+          outcomeUncertainty: 'none_abort',
+          rationale: '未提供该路径评估',
+          strengths: [],
+          weaknesses: [],
+          prerequisites: [],
+          downsideIfFails: 'N/A',
+        }
+    );
+  } else {
+    const comp = await callOpenAIChatCompletion({
       model: cfg.directorModel,
       expectJson: true,
-      temperature: 0.1,
+      temperature: 0.15,
       maxTokens: 4200,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPayload },
-        { role: 'assistant', content: comp.content },
-        {
-          role: 'user',
-          content: [
-            '你刚才输出的 JSON 未通过确定性护栏校验，失败项如下：',
-            failedLines,
-            '',
-            '请严格修复上述失败项（保持原本的理性权衡结论，修正 Path 4 的 executionCost、删除无来源数字、退回严格 evidence 表述），重新输出完整合法的 JSON。',
-          ].join('\n'),
-        },
       ],
     });
-    totalPromptTokens += repairComp.promptTokens;
-    totalCompletionTokens += repairComp.completionTokens;
-    totalTokens += repairComp.totalTokens;
-    finalModel = repairComp.model;
-    evaluated = parseAndAudit(repairComp.content);
+
+    totalPromptTokens = comp.promptTokens;
+    totalCompletionTokens = comp.completionTokens;
+    totalTokens = comp.totalTokens;
+    finalModel = comp.model;
+    let evaluated = parseAndAudit(comp.content);
+
+    // Single deterministic guardrail repair pass if any check failed on attempt 1
+    if (!evaluated.allAuditChecksPassed) {
+      const failedLines = evaluated.auditChecks
+        .filter((c) => !c.passed)
+        .map((c) => `- ${c.checkName}: ${c.detail}`)
+        .join('\n');
+
+      const repairComp = await callOpenAIChatCompletion({
+        model: cfg.directorModel,
+        expectJson: true,
+        temperature: 0.1,
+        maxTokens: 4200,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPayload },
+          { role: 'assistant', content: comp.content },
+          {
+            role: 'user',
+            content: [
+              '你刚才输出的 JSON 未通过确定性护栏校验，失败项如下：',
+              failedLines,
+              '',
+              '请严格修复上述失败项（保持原本的理性权衡结论，修正 Path 4 的 executionCost、删除无来源数字、退回严格 evidence 表述），重新输出完整合法的 JSON。',
+            ].join('\n'),
+          },
+        ],
+      });
+      totalPromptTokens += repairComp.promptTokens;
+      totalCompletionTokens += repairComp.completionTokens;
+      totalTokens += repairComp.totalTokens;
+      finalModel = repairComp.model;
+      evaluated = parseAndAudit(repairComp.content);
+    }
+
+    pathEvaluations = evaluated.pathEvaluations;
+    baselineWinnerSelection = evaluated.winnerSelection;
   }
+
+  // Stage 2: Optional GoalFitEvaluator (strictly diagnostic; NEVER selects Winner directly)
+  const goalFitSummary = buildOptionalGoalFitSummary(input, pathEvaluations);
+
+  // Stage 3: Single Formal Candidate Selection inside runContentDirectionSelectionPoc()
+  // - When Goal-Fit is disabled AND live LLM produced baselineWinnerSelection -> exact Baseline untouched
+  // - Otherwise -> single formal selectWinnerFromEvaluations() consumes GoalFitResult
+  const winnerSelection =
+    !goalFitSummary.enabled && baselineWinnerSelection
+      ? baselineWinnerSelection
+      : selectWinnerFromEvaluations(pathEvaluations, goalFitSummary);
+
+  const evalByPath = new Map<ProductionPathId, PathEvaluation>(
+    pathEvaluations.map((e) => [e.pathId, e])
+  );
+  const { auditChecks, allAuditChecksPassed } = auditContentDirectionResult({
+    input,
+    evalByPath,
+    pathEvaluations,
+    winnerSelection,
+  });
 
   return {
     schemaVersion: 'content_direction_poc_v1_1',
@@ -451,11 +504,11 @@ export async function runContentDirectionSelectionPoc(
     domainLabel: input.domainLabel,
     sourceKind: input.sourceKind,
     syntheticNote: input.syntheticNote ?? null,
-    pathEvaluations: evaluated.pathEvaluations,
-    winnerSelection: evaluated.winnerSelection,
-    goalFitSummary: buildOptionalGoalFitSummary(input, evaluated.pathEvaluations),
-    auditChecks: evaluated.auditChecks,
-    allAuditChecksPassed: evaluated.allAuditChecksPassed,
+    pathEvaluations,
+    winnerSelection,
+    goalFitSummary,
+    auditChecks,
+    allAuditChecksPassed,
     model: finalModel,
     tokenUsage: {
       promptTokens: totalPromptTokens,
@@ -504,28 +557,6 @@ function buildOptionalGoalFitSummary(
   };
 }
 
-export interface DeterministicDirectionCandidate {
-  pathId: ProductionPathId;
-  applicable: boolean;
-  baseContentReward: RatingLevel;
-  evidenceConfidence: ConfidenceLevel;
-  executionCost: ExecutionCostLevel;
-  outcomeUncertainty: UncertaintyLevel;
-  audienceValidation?: AudienceValueValidationResult | null;
-}
-
-export interface DeterministicDirectionSelectionOutput {
-  caseId: string;
-  goalFitEnabled: boolean;
-  goal: DistributionGoalV0 | null;
-  goalFitByPath: Partial<Record<ProductionPathId, GoalFitResult>>;
-  effectiveRewardByPath: Partial<Record<ProductionPathId, RatingLevel>>;
-  winnerPath: ProductionPathId;
-  runnerUp: ProductionPathId | null;
-  upgradePath: ProductionPathId | null;
-  whyWinnerWins: string;
-}
-
 const ZERO_RESHOOT_PATHS = new Set<ProductionPathId>([
   'PATH_1_ATOMIC',
   'PATH_2_COMPOSITE',
@@ -546,47 +577,23 @@ function rewardRank(r: RatingLevel): number {
 }
 
 /**
- * Deterministic Direction Selector consuming optional DistributionGoalV0 + GoalFitEvaluator.
- * - When distributionGoal is absent OR goalFitEnabled === false -> exact Baseline fallback.
- * - When enabled -> delegates Goal-Fit diagnosis strictly to independent GoalFitEvaluator,
- *   applies rewardAdjustment, then runs path-agnostic comparison (preserving PATH_5_ABORT).
+ * Private internal Candidate Selection stage used exclusively inside runContentDirectionSelectionPoc().
+ * - Consumes Stage 1 PathEvaluation[] + Stage 2 GoalFitSummary (if enabled)
+ * - Applies GoalFitResult's rewardAdjustment signal without letting GoalFitEvaluator pick a Winner
+ * - Preserves conditional NOT_YET_OCCURRED_PROPOSAL framing for projected Audience Value
+ * - When goalFitSummary.enabled === false -> exact Baseline comparison (zero Goal-Fit influence)
  */
-export function selectDirectionWithOptionalGoalFit(params: {
-  caseId: string;
-  candidates: DeterministicDirectionCandidate[];
-  distributionGoal?: DistributionGoalV0 | null;
-  goalFitEnabled?: boolean;
-}): DeterministicDirectionSelectionOutput {
-  const { caseId, candidates, distributionGoal = null } = params;
-  const active = Boolean(distributionGoal) && params.goalFitEnabled !== false;
+function selectWinnerFromEvaluations(
+  pathEvaluations: PathEvaluation[],
+  goalFitSummary: GoalFitSummary
+): ContentDirectionWinnerResult {
+  const active = goalFitSummary.enabled;
 
-  const goalFitByPath: Partial<Record<ProductionPathId, GoalFitResult>> = {};
-  const effectiveRewardByPath: Partial<Record<ProductionPathId, RatingLevel>> = {};
-
-  const evaluated = candidates.map((c) => {
-    const gf =
-      active && distributionGoal
-        ? evaluateGoalFit({
-            pathId: c.pathId,
-            applicable: c.applicable,
-            baseContentReward: c.baseContentReward,
-            evidenceConfidence: c.evidenceConfidence,
-            executionCost: c.executionCost,
-            outcomeUncertainty: c.outcomeUncertainty,
-            audienceValidation: c.audienceValidation ?? null,
-            distributionGoal,
-          })
-        : null;
-
-    if (gf) {
-      goalFitByPath[c.pathId] = gf;
-    }
-
-    const effectiveReward = applyGoalFitRewardAdjustment(c.baseContentReward, gf);
-    effectiveRewardByPath[c.pathId] = effectiveReward;
-
+  const evaluated = pathEvaluations.map((ev) => {
+    const gf = active ? (goalFitSummary.evaluationsByPath[ev.pathId] ?? null) : null;
+    const effectiveReward = applyGoalFitRewardAdjustment(ev.contentReward, gf);
     return {
-      ...c,
+      ...ev,
       goalFit: gf,
       effectiveReward,
     };
@@ -615,12 +622,14 @@ export function selectDirectionWithOptionalGoalFit(params: {
       return tieOrder[a.pathId] - tieOrder[b.pathId];
     });
 
-  const path4 = evaluated.find((d) => d.pathId === 'PATH_4_CONTENT_DESIGN' && d.applicable) ?? null;
+  const path4 =
+    evaluated.find((d) => d.pathId === 'PATH_4_CONTENT_DESIGN' && d.applicable) ?? null;
 
   let winnerPath: ProductionPathId;
   let runnerUp: ProductionPathId | null = null;
-  let upgradePath: ProductionPathId | null = null;
+  let upgradePath: UpgradeOption | null = null;
   let whyWinnerWins: string;
+  let abortReason: string | null = null;
 
   if (viableZero.length > 0) {
     const top = viableZero[0];
@@ -631,10 +640,18 @@ export function selectDirectionWithOptionalGoalFit(params: {
       rewardRank(path4.effectiveReward) >= rewardRank('medium') &&
       path4.goalFit?.goalFit !== 'mismatch'
     ) {
-      upgradePath = path4.pathId;
+      const projectedNote = path4.goalFit?.isProjectedNotYetOccurred
+        ? '该补拍设计属于尚未发生的条件性提案，实际结果取决于现场执行。'
+        : '该补拍设计需要额外拍摄与执行成本。';
+      upgradePath = {
+        pathId: path4.pathId,
+        role: 'UPGRADE_OPTION',
+        whyNotImmediateWinner: `已有零补拍方案 ${top.pathId} 满足当前发布目标与高确定性要求，无需强制补拍；${projectedNote}`,
+        whenWorthUpgrading: `若后续希望进一步拓展目标受众并愿意承担 ${path4.executionCost} 成本，可将 ${path4.pathId} 作为条件性升级方案执行。`,
+      };
     }
     whyWinnerWins = active
-      ? `零补拍与高确定性前提下，${top.pathId} 有效内容回报为 ${top.effectiveReward}（goalFit=${top.goalFit?.goalFit ?? 'N/A'}），满足当前目标。`
+      ? `零补拍与高确定性前提下，${top.pathId} 有效内容回报为 ${top.effectiveReward}（goalFit=${top.goalFit?.goalFit ?? 'N/A'}），满足当前发布目标。`
       : `Baseline 模式（Goal-Fit 关闭）：${top.pathId} 在零补拍与高确定性下基础回报为 ${top.effectiveReward}。`;
   } else if (
     path4 &&
@@ -648,23 +665,46 @@ export function selectDirectionWithOptionalGoalFit(params: {
     );
     runnerUp = bestZero?.pathId ?? 'PATH_5_ABORT';
     upgradePath = null;
-    whyWinnerWins = `零补拍路径有效回报不足或目标错配；PATH_4_CONTENT_DESIGN 有效回报为 high 且成本可控（${path4.executionCost}），成为当前最合理选择。`;
+    const projectedClause = path4.goalFit?.isProjectedNotYetOccurred
+      ? '（注意：该方案为尚未发生的条件性拍摄提案，其潜在收益取决于实际执行结果，不构成已实现事实）'
+      : '';
+    whyWinnerWins = `零补拍路径有效回报不足或与当前目标错配；${path4.pathId} 有效回报为 high 且成本可控（${path4.executionCost}），成为当前最合理选择${projectedClause}。`;
   } else {
     winnerPath = 'PATH_5_ABORT';
     runnerUp = null;
     upgradePath = null;
-    whyWinnerWins = `零补拍路径与补拍路径均不满足有效回报/成本要求，诚实选择 PATH_5_ABORT。`;
+    whyWinnerWins =
+      '零补拍路径与补拍路径均不满足当前目标的有效回报或成本要求，诚实选择 PATH_5_ABORT 停止生产。';
+    abortReason = whyWinnerWins;
   }
 
+  const whyAlternativesLose = evaluated
+    .filter((d) => d.pathId !== winnerPath)
+    .map((d) => {
+      let reason: string;
+      if (!d.applicable) {
+        reason = `${d.pathId} 在当前素材条件下不可用（applicable=false）。`;
+      } else if (d.pathId === 'PATH_5_ABORT') {
+        reason = `存在满足有效回报与成本约束的可行方案 ${winnerPath}，无需放弃生产。`;
+      } else if (d.goalFit?.goalFit === 'mismatch') {
+        reason = `${d.pathId} 与当前发布目标存在结构性错配（reasonCode=${d.goalFit.reasonCode}），有效回报降为 ${d.effectiveReward}。`;
+      } else if (d.pathId === 'PATH_4_CONTENT_DESIGN') {
+        reason =
+          winnerPath === 'PATH_5_ABORT'
+            ? `${d.pathId} 有效回报（${d.effectiveReward}）或执行成本（${d.executionCost}）不具性价比。`
+            : `${d.pathId} 需额外执行成本（${d.executionCost}）且结果存在不确定性，在已有零补拍可行方案下不作为首选。`;
+      } else {
+        reason = `${d.pathId} 有效回报（${d.effectiveReward}）或综合性价比低于 ${winnerPath}。`;
+      }
+      return { pathId: d.pathId, reason };
+    });
+
   return {
-    caseId,
-    goalFitEnabled: active,
-    goal: active ? distributionGoal : null,
-    goalFitByPath,
-    effectiveRewardByPath,
     winnerPath,
+    whyWinnerWins,
+    whyAlternativesLose,
     runnerUp,
     upgradePath,
-    whyWinnerWins,
+    abortReason,
   };
 }
