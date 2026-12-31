@@ -89,6 +89,67 @@ function normUncertainty(v: unknown): UncertaintyLevel {
   return VALID_UNCERTAINTY.has(s) ? s : 'medium';
 }
 
+/**
+ * Forbidden LLM-injected Winner-directive or hidden-priority fields that MUST be
+ * stripped during PathEvaluation normalization so LLM can never smuggle a Winner instruction.
+ */
+export const FORBIDDEN_LLM_WINNER_DIRECTIVE_KEYS = [
+  'recommendedWinner',
+  'winnerPath',
+  'selectedWinner',
+  'priority',
+  'rank',
+  'selectionOrder',
+  'totalScore',
+  'audienceScore',
+  'viralProbability',
+] as const;
+
+/**
+ * Normalizes raw LLM or upstream PathEvaluation[] into canonical ALL_PATHS order,
+ * strictly allowlisting only the 11 objective PathEvaluation fields and stripping
+ * any hidden Winner-directive or priority/rank fields.
+ */
+export function normalizePathEvaluations(rawEvals: unknown): PathEvaluation[] {
+  const list = Array.isArray(rawEvals) ? rawEvals : [];
+  const evalByPath = new Map<ProductionPathId, PathEvaluation>();
+
+  for (const item of list) {
+    const o = (item || {}) as Record<string, unknown>;
+    const pid = normPath(o.pathId);
+    evalByPath.set(pid, {
+      pathId: pid,
+      applicable: Boolean(o.applicable),
+      contentReward: normReward(o.contentReward),
+      evidenceConfidence: normConfidence(o.evidenceConfidence),
+      executionCost: normCost(o.executionCost),
+      outcomeUncertainty: normUncertainty(o.outcomeUncertainty),
+      rationale: String(o.rationale || '').trim(),
+      strengths: toStringList(o.strengths),
+      weaknesses: toStringList(o.weaknesses),
+      prerequisites: toStringList(o.prerequisites),
+      downsideIfFails: String(o.downsideIfFails || '').trim(),
+    });
+  }
+
+  return ALL_PATHS.map(
+    (pid) =>
+      evalByPath.get(pid) ?? {
+        pathId: pid,
+        applicable: pid === 'PATH_5_ABORT',
+        contentReward: 'negligible',
+        evidenceConfidence: 'none',
+        executionCost: 'none_abort',
+        outcomeUncertainty: 'none_abort',
+        rationale: '模型未返回该路径评估',
+        strengths: [],
+        weaknesses: ['未评估'],
+        prerequisites: [],
+        downsideIfFails: 'N/A',
+      }
+  );
+}
+
 function toStringList(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.map((x) => String(x || '').trim()).filter(Boolean) : [];
 }
@@ -303,42 +364,9 @@ export async function runContentDirectionSelectionPoc(
 
   const parseAndAudit = (rawContent: string) => {
     const parsed = extractJsonObject(rawContent);
-    const rawEvals = Array.isArray(parsed.pathEvaluations) ? parsed.pathEvaluations : [];
-    const evalByPath = new Map<ProductionPathId, PathEvaluation>();
-
-    for (const item of rawEvals) {
-      const o = (item || {}) as Record<string, unknown>;
-      const pid = normPath(o.pathId);
-      evalByPath.set(pid, {
-        pathId: pid,
-        applicable: Boolean(o.applicable),
-        contentReward: normReward(o.contentReward),
-        evidenceConfidence: normConfidence(o.evidenceConfidence),
-        executionCost: normCost(o.executionCost),
-        outcomeUncertainty: normUncertainty(o.outcomeUncertainty),
-        rationale: String(o.rationale || '').trim(),
-        strengths: toStringList(o.strengths),
-        weaknesses: toStringList(o.weaknesses),
-        prerequisites: toStringList(o.prerequisites),
-        downsideIfFails: String(o.downsideIfFails || '').trim(),
-      });
-    }
-
-    const pathEvaluations: PathEvaluation[] = ALL_PATHS.map(
-      (pid) =>
-        evalByPath.get(pid) ?? {
-          pathId: pid,
-          applicable: false,
-          contentReward: 'negligible',
-          evidenceConfidence: 'none',
-          executionCost: 'none_abort',
-          outcomeUncertainty: 'none_abort',
-          rationale: '模型未返回该路径评估',
-          strengths: [],
-          weaknesses: ['未评估'],
-          prerequisites: [],
-          downsideIfFails: 'N/A',
-        }
+    const pathEvaluations = normalizePathEvaluations(parsed.pathEvaluations);
+    const evalByPath = new Map<ProductionPathId, PathEvaluation>(
+      pathEvaluations.map((e) => [e.pathId, e])
     );
 
     const wsRaw = (parsed.winnerSelection || {}) as Record<string, unknown>;
@@ -401,26 +429,7 @@ export async function runContentDirectionSelectionPoc(
   let finalModel = 'pre_evaluated_deterministic';
 
   if (Array.isArray(input.preEvaluatedPaths) && input.preEvaluatedPaths.length > 0) {
-    const preMap = new Map<ProductionPathId, PathEvaluation>();
-    for (const item of input.preEvaluatedPaths) {
-      preMap.set(item.pathId, item);
-    }
-    pathEvaluations = ALL_PATHS.map(
-      (pid) =>
-        preMap.get(pid) ?? {
-          pathId: pid,
-          applicable: pid === 'PATH_5_ABORT',
-          contentReward: 'negligible',
-          evidenceConfidence: 'none',
-          executionCost: 'none_abort',
-          outcomeUncertainty: 'none_abort',
-          rationale: '未提供该路径评估',
-          strengths: [],
-          weaknesses: [],
-          prerequisites: [],
-          downsideIfFails: 'N/A',
-        }
-    );
+    pathEvaluations = normalizePathEvaluations(input.preEvaluatedPaths);
   } else {
     const comp = await callOpenAIChatCompletion({
       model: cfg.directorModel,

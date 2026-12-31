@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "goal_fit_freeze_readiness_audit_v1",
+  "realFrozenBaselineComparison": {
+    "matchedWinners": "4/5",
+    "cases": [
+      {
+        "caseId": "case1_pet_complete_5shots",
+        "frozenWinner": "PATH_2_COMPOSITE",
+        "newSelectorBaselineWinner": "PATH_2_COMPOSITE",
+        "winnerMatchesFrozen": true,
+        "frozenRunnerUp": "PATH_1_ATOMIC",
+        "newSelectorRunnerUp": "PATH_1_ATOMIC",
+        "runnerUpMatchesFrozen": true,
+        "frozenUpgrade": "PATH_4_CONTENT_DESIGN",
+        "newSelectorUpgrade": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatchesFrozen": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case2_carport_complete_with_hc",
+        "frozenWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+        "newSelectorBaselineWinner": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+        "winnerMatchesFrozen": true,
+        "frozenRunnerUp": "PATH_1_ATOMIC",
+        "newSelectorRunnerUp": "PATH_1_ATOMIC",
+        "runnerUpMatchesFrozen": true,
+        "frozenUpgrade": "PATH_4_CONTENT_DESIGN",
+        "newSelectorUpgrade": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatchesFrozen": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case3_carport_low_value_display_only",
+        "frozenWinner": "PATH_4_CONTENT_DESIGN",
+        "newSelectorBaselineWinner": "PATH_5_ABORT",
+        "winnerMatchesFrozen": false,
+        "frozenRunnerUp": "PATH_1_ATOMIC",
+        "newSelectorRunnerUp": null,
+        "runnerUpMatchesFrozen": false,
+        "frozenUpgrade": null,
+        "newSelectorUpgrade": null,
+        "upgradeMatchesFrozen": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case4_strong_atomic_vs_weak_composite",
+        "frozenWinner": "PATH_1_ATOMIC",
+        "newSelectorBaselineWinner": "PATH_1_ATOMIC",
+        "winnerMatchesFrozen": true,
+        "frozenRunnerUp": "PATH_2_COMPOSITE",
+        "newSelectorRunnerUp": "PATH_4_CONTENT_DESIGN",
+        "runnerUpMatchesFrozen": false,
+        "frozenUpgrade": "PATH_4_CONTENT_DESIGN",
+        "newSelectorUpgrade": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatchesFrozen": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case5_all_paths_weak_abort",
+        "frozenWinner": "PATH_5_ABORT",
+        "newSelectorBaselineWinner": "PATH_5_ABORT",
+        "winnerMatchesFrozen": true,
+        "frozenRunnerUp": null,
+        "newSelectorRunnerUp": null,
+        "runnerUpMatchesFrozen": true,
+        "frozenUpgrade": null,
+        "newSelectorUpgrade": null,
+        "upgradeMatchesFrozen": true,
+        "disabledEqualsOmitted": true
+      }
+    ]
+  },
+  "llmIsolationTest": {
+    "canonicalOrderOk": true,
+    "strippedAllForbiddenKeys": true,
+    "llmDirectiveIgnoredBySelector": true,
+    "passed": true
+  },
+  "projected3Places": {
+    "place1_winnerExplanation": true,
+    "place2_upgradeExplanation": true,
+    "place3_goalFitAndAudit": true,
+    "passed": true
+  }
+}

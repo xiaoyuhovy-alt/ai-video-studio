@@ -1,11 +1,12 @@
 # Goal-Fit Architecture Absorption v1.0 验收报告
 
-- **结论**：**ALL IMPLEMENTATION & DECISION-CHAIN GATES PASS / PENDING ARCHITECTURE REVIEW / NOT FROZEN**
+- **结论**：**FREEZE READINESS AUDIT = BLOCKED (PENDING CONTRACT CHANGE APPROVAL / NOT FROZEN)**
 - **唯一正式 Winner 决策入口**：`backend/src/contentDirector/contentDirectionSelector.ts::runContentDirectionSelectionPoc`（已移除第二套旁路 Selector `selectDirectionWithOptionalGoalFit`）
 - **新增正式模块**：`backend/src/contentDirector/goalFitTypes.ts`、`backend/src/contentDirector/goalFitEvaluator.ts`
-- **最小决策链集成**：`backend/src/contentDirector/contentDirectionTypes.ts`、`backend/src/contentDirector/contentDirectionSelector.ts`（`Candidate Evaluation` → `GoalFitEvaluator` → 内部唯一 `selectWinnerFromEvaluations` → `auditContentDirectionResult`，缺省/关闭时 100% 回退 Baseline）
-- **决策链审计报告**：[GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md](./GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md)
-- **其余所有冻结层 diff**：`0`
+- **最小决策链集成**：`backend/src/contentDirector/contentDirectionTypes.ts`、`backend/src/contentDirector/contentDirectionSelector.ts`（`Candidate Evaluation` → `GoalFitEvaluator` → 内部唯一 `selectWinnerFromEvaluations` → `auditContentDirectionResult`）
+- **`partial_fit` 定版标注**：`aligned=keep`、`partial_fit=keep`、`mismatch=downgrade_to_low`（**`V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`**）
+- **审计与阻塞说明**：[GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md](./GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md) | [GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md](./GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md)
+- **其余无关冻结层 diff**：`0`（注：Content Direction / Winner Selection 本身属冻结层，其 Winner Contract 变化已单独提交变更说明待审批）
 
 ## 14 组矩阵回归（A–L + internal_brand P/Q，全量经由唯一正式入口 `runContentDirectionSelectionPoc`）
 | Case | 预期 | 实测 | 结果 |

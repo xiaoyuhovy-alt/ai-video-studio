@@ -69,3 +69,17 @@
    `Candidate Evaluation (LLM 或可选 preEvaluatedPaths)` → `GoalFitEvaluator (仅当 distributionGoal 存在且 goalFitEnabled !== false)` → `内部唯一 selectWinnerFromEvaluations()` → `auditContentDirectionResult()`。
 3. **100% Baseline 兼容**：当 `distributionGoal` 省略 / `null` 或 `goalFitEnabled === false` 时，跳过 Goal-Fit 评估与调整，精确恢复原有 Baseline 行为。
 4. **加固 `NOT_YET_OCCURRED_PROPOSAL` 条件标签**：在 `goalFitEvaluator.ts` 与 `contentDirectionSelector.ts` 显式保留条件性未发生标记。
+
+---
+
+## 五、修正后验证结果闭环（提交 `bf309d6` 及后续 Freeze Readiness Audit）
+
+- **唯一正式入口验证**：已删除 `selectDirectionWithOptionalGoalFit`，`contentDirectionSelector.ts` 仅导出 `runContentDirectionSelectionPoc`、`auditContentDirectionResult`、`normalizePathEvaluations` 与 `FORBIDDEN_LLM_WINNER_DIRECTIVE_KEYS`；全仓 `backend/src/` 零 Shadow Selector 引用。
+- **全量回归（经唯一正式入口 `runContentDirectionSelectionPoc()`）**：
+  - A–L + `internal_brand` P/Q：14/14 PASS（每例 8/8 确定性护栏全过）
+  - M / N / O：3/3 PASS（注：Case N 证明的是 `preEvaluatedPaths` 规范化输入后的程序决策三次字节级确定性，不代表真实 LLM 全链路）
+  - Integration Tests 1–3：3/3 PASS
+  - Projected Audience Value 三处保留（Winner / Upgrade / GoalFitResult+Audit）：PASS
+  - LLM 隐性 Winner 指令剥离断言：PASS
+- **`partial_fit` 定版标注**：`aligned=keep`、`partial_fit=keep`、`mismatch=downgrade_to_low`（**`V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`**）。
+- **Freeze Readiness 阻塞项**：真实冻结 Baseline 5 案例对比中命中 4/5（Case 3 存在 `PATH_4_CONTENT_DESIGN` vs `PATH_5_ABORT` 语义分歧），且 live-LLM 关闭分支与程序 Selector 尚存双轨。详见 [GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md](./GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md)，当前状态严格保持 **NOT FROZEN（待 GPT + 小雨审批 Contract 变更）**。

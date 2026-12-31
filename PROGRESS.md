@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `PASS / DECISION-CHAIN VERIFIED / PENDING ARCHITECTURE REVIEW (NOT FROZEN)` | 已完成决策链审计与最小单入口集成修正：移除旁路 `selectDirectionWithOptionalGoalFit`，唯一正式入口 `runContentDirectionSelectionPoc()` 闭环接入 `GoalFitEvaluator`；A–L + P/Q（14/14）、M/N/O、Integration Tests 1–3、`NOT_YET_OCCURRED_PROPOSAL` 安全审计与全仓 `typecheck` 全部 PASS，等待架构审查后再决定是否冻结。详见 [GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_DECISION_CHAIN_AUDIT_V1.md) 与 [GOAL_FIT_ABSORPTION_V1_REPORT.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md) | 等待架构审查（审查通过后再考虑 Freeze，随后进入 Distribution Goal 真实业务输入设计） |
+| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `BLOCKED — FREEZE READINESS AUDIT COMPLETE / PENDING CONTRACT CHANGE APPROVAL (NOT FROZEN)` | 已完成 Freeze Readiness Audit：A–Q（14/14）、M/N/O、Integration Tests 1–3、LLM 隐性指令剥离断言、Projected 三处保留与全仓 `typecheck` 全部 PASS；`partial_fit=keep` 标注 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。但真实冻结 Baseline 5 案例对比发现 Case 3 存在 `PATH_4` vs `PATH_5_ABORT` 语义分歧，且 live-LLM 关闭分支与程序 Selector 存在双轨，已按审计要求停止自行改写 Winner 规则并提交 Contract 变更说明。详见 [GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md) | 等待 GPT + 小雨审批 Winner Contract 变更方案（通过后再决定是否冻结） |
 
 ---
 

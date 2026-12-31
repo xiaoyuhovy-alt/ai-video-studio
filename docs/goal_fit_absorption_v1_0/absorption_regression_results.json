@@ -3,7 +3,9 @@
   "status": "DECISION_CHAIN_VERIFIED / PENDING_ARCHITECTURE_REVIEW / NOT_FROZEN",
   "formalSelectorEntryPoint": "backend/src/contentDirector/contentDirectionSelector.ts::runContentDirectionSelectionPoc",
   "exportedKeysOfSelectorModule": [
+    "FORBIDDEN_LLM_WINNER_DIRECTIVE_KEYS",
     "auditContentDirectionResult",
+    "normalizePathEvaluations",
     "runContentDirectionSelectionPoc"
   ],
   "allGatesPassed": true,
@@ -150,7 +152,9 @@
     "integrationTest2_singleSelector": {
       "passed": true,
       "exportedKeys": [
+        "FORBIDDEN_LLM_WINNER_DIRECTIVE_KEYS",
         "auditContentDirectionResult",
+        "normalizePathEvaluations",
         "runContentDirectionSelectionPoc"
       ],
       "shadowRefsInBackend": [],
