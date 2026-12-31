@@ -1,0 +1,16 @@
+# Environment secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Dependencies & build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local runtime data & temporary files
+data/
+tmp/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
