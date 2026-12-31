@@ -64,29 +64,31 @@ function extractNumericTokens(text: string): string[] {
   return [...arabic, ...chineseMeasures];
 }
 
-function normPath(v: unknown, fallback: ProductionPathId = 'PATH_5_ABORT'): ProductionPathId {
-  const s = String(v || '').toUpperCase().trim() as ProductionPathId;
-  return VALID_PATHS.has(s) ? s : fallback;
+function strictPathId(v: unknown, idx: number): ProductionPathId {
+  if (typeof v !== 'string') {
+    throw new Error(`Invalid pathId at index ${idx}: expected string, got ${typeof v}`);
+  }
+  const s = v.trim() as ProductionPathId;
+  if (!VALID_PATHS.has(s)) {
+    throw new Error(`Invalid pathId at index ${idx}: "${v}" (illegal pathId must not default to PATH_5_ABORT)`);
+  }
+  return s;
 }
 
-function normReward(v: unknown): RatingLevel {
-  const s = String(v || '').toLowerCase().trim() as RatingLevel;
-  return VALID_REWARD.has(s) ? s : 'low';
-}
-
-function normConfidence(v: unknown): ConfidenceLevel {
-  const s = String(v || '').toLowerCase().trim() as ConfidenceLevel;
-  return VALID_CONFIDENCE.has(s) ? s : 'low';
-}
-
-function normCost(v: unknown): ExecutionCostLevel {
-  const s = String(v || '').toLowerCase().trim() as ExecutionCostLevel;
-  return VALID_COST.has(s) ? s : 'zero_reshoot';
-}
-
-function normUncertainty(v: unknown): UncertaintyLevel {
-  const s = String(v || '').toLowerCase().trim() as UncertaintyLevel;
-  return VALID_UNCERTAINTY.has(s) ? s : 'medium';
+function strictEnum<T extends string>(
+  v: unknown,
+  valid: Set<T>,
+  fieldName: string,
+  pathId: ProductionPathId
+): T {
+  if (typeof v !== 'string') {
+    throw new Error(`Invalid ${fieldName} for ${pathId}: expected string, got ${typeof v}`);
+  }
+  const s = v.toLowerCase().trim() as T;
+  if (!valid.has(s)) {
+    throw new Error(`Invalid ${fieldName} for ${pathId}: "${v}"`);
+  }
+  return s;
 }
 
 /**
@@ -106,48 +108,59 @@ export const FORBIDDEN_LLM_WINNER_DIRECTIVE_KEYS = [
 ] as const;
 
 /**
- * Normalizes raw LLM or upstream PathEvaluation[] into canonical ALL_PATHS order,
- * strictly allowlisting only the 11 objective PathEvaluation fields and stripping
- * any hidden Winner-directive or priority/rank fields.
+ * Strictly validates and normalizes raw LLM or upstream PathEvaluation[] into canonical ALL_PATHS order.
+ * Strict v1.2 Contract:
+ * 1. Illegal pathId throws (NEVER defaults to PATH_5_ABORT)
+ * 2. applicable MUST be strict boolean (NO Boolean() coercion)
+ * 3. Duplicate pathId throws (NEVER silently overwrites)
+ * 4. Missing any of the 5 ALL_PATHS throws (NEVER auto-fills defaults)
+ * 5. Strips any hidden Winner-directive or priority/rank fields via strict 11-field allowlist
  */
 export function normalizePathEvaluations(rawEvals: unknown): PathEvaluation[] {
-  const list = Array.isArray(rawEvals) ? rawEvals : [];
+  if (!Array.isArray(rawEvals)) {
+    throw new Error('pathEvaluations must be an array');
+  }
   const evalByPath = new Map<ProductionPathId, PathEvaluation>();
 
-  for (const item of list) {
-    const o = (item || {}) as Record<string, unknown>;
-    const pid = normPath(o.pathId);
+  for (let i = 0; i < rawEvals.length; i++) {
+    const item = rawEvals[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error(`pathEvaluations[${i}] must be a non-null object`);
+    }
+    const o = item as Record<string, unknown>;
+    const pid = strictPathId(o.pathId, i);
+    if (evalByPath.has(pid)) {
+      throw new Error(`Duplicate pathId "${pid}" in pathEvaluations (duplicates must not overwrite)`);
+    }
+    if (typeof o.applicable !== 'boolean') {
+      throw new Error(
+        `Invalid applicable for ${pid}: expected strict boolean, got ${typeof o.applicable} (${JSON.stringify(o.applicable)})`
+      );
+    }
+
     evalByPath.set(pid, {
       pathId: pid,
-      applicable: Boolean(o.applicable),
-      contentReward: normReward(o.contentReward),
-      evidenceConfidence: normConfidence(o.evidenceConfidence),
-      executionCost: normCost(o.executionCost),
-      outcomeUncertainty: normUncertainty(o.outcomeUncertainty),
-      rationale: String(o.rationale || '').trim(),
+      applicable: o.applicable,
+      contentReward: strictEnum(o.contentReward, VALID_REWARD, 'contentReward', pid),
+      evidenceConfidence: strictEnum(o.evidenceConfidence, VALID_CONFIDENCE, 'evidenceConfidence', pid),
+      executionCost: strictEnum(o.executionCost, VALID_COST, 'executionCost', pid),
+      outcomeUncertainty: strictEnum(o.outcomeUncertainty, VALID_UNCERTAINTY, 'outcomeUncertainty', pid),
+      rationale: String(o.rationale ?? '').trim(),
       strengths: toStringList(o.strengths),
       weaknesses: toStringList(o.weaknesses),
       prerequisites: toStringList(o.prerequisites),
-      downsideIfFails: String(o.downsideIfFails || '').trim(),
+      downsideIfFails: String(o.downsideIfFails ?? '').trim(),
     });
   }
 
-  return ALL_PATHS.map(
-    (pid) =>
-      evalByPath.get(pid) ?? {
-        pathId: pid,
-        applicable: pid === 'PATH_5_ABORT',
-        contentReward: 'negligible',
-        evidenceConfidence: 'none',
-        executionCost: 'none_abort',
-        outcomeUncertainty: 'none_abort',
-        rationale: '模型未返回该路径评估',
-        strengths: [],
-        weaknesses: ['未评估'],
-        prerequisites: [],
-        downsideIfFails: 'N/A',
-      }
-  );
+  const missingPaths = ALL_PATHS.filter((pid) => !evalByPath.has(pid));
+  if (missingPaths.length > 0) {
+    throw new Error(
+      `Missing required pathEvaluations: [${missingPaths.join(', ')}] (missing paths must not auto-fill defaults)`
+    );
+  }
+
+  return ALL_PATHS.map((pid) => evalByPath.get(pid)!);
 }
 
 function toStringList(raw: unknown): string[] {
@@ -278,16 +291,15 @@ export function auditContentDirectionResult(params: {
 }
 
 /**
- * Content Direction / Winner Selection POC Engine (v1.1 Final Boundary Closure).
+ * Content Direction / Winner Selection Engine (v1.2 — LLM Evaluates, Program Decides).
  *
- * Neutral multi-path trade-off selector:
- * Evaluates all 5 production paths strictly on:
- *   1. Content Reward
- *   2. Evidence Confidence
- *   3. Execution Cost (including low_reshoot; Path 4 NEVER zero_reshoot)
- *   4. Outcome Uncertainty
- *
- * ZERO hardcoded domain answers or path bias.
+ * Strict v1.2 Architecture:
+ * - Stage 1: LLM (or upstream preEvaluatedPaths) provides ONLY objective PathEvaluation[]
+ *            (validated strictly by normalizePathEvaluations; LLM NEVER outputs Winner directives)
+ * - Stage 2: Optional GoalFitEvaluator computes diagnostic GoalFitResult per path
+ * - Stage 3: Single formal program Selector selectWinnerFromEvaluations() decides Winner,
+ *            Runner-Up, Upgrade, and Abort for BOTH Baseline and Goal-Fit Enabled modes
+ * - Stage 4: auditContentDirectionResult() verifies all 8 deterministic guardrails
  */
 export async function runContentDirectionSelectionPoc(
   input: ContentDirectionPocInput
@@ -295,32 +307,29 @@ export async function runContentDirectionSelectionPoc(
   const cfg = getActiveOpenAIConfig();
 
   const systemPrompt = [
-    '你是 Content Direction / Winner Selection 决策器（多生产路径权衡引擎）。',
-    '你面对同一批素材衍生出的最多 5 条候选生产路径：',
+    '你是 Content Direction Stage 1 客观候选评估器（仅负责评估，绝不负责选定 Winner）。',
+    '你面对同一批素材衍生出的全部 5 条候选生产路径：',
     '- PATH_1_ATOMIC：直接使用单个镜头形成内容（可为 zero_reshoot）',
     '- PATH_2_COMPOSITE：仅用已有素材，通过合法关系组合形成更高价值命题（可为 zero_reshoot）',
     '- PATH_3_HUMAN_CONTEXT_COMPOSITE：引入用户确认的真实 Human Context 解锁合法跨空间/跨上下文关系（可为 zero_reshoot 或 low_context_only）',
     '- PATH_4_CONTENT_DESIGN：主动设计新的真实世界事件/测试，涉及现实拍摄或协调成本（绝对不能是 zero_reshoot！低成本现实拍摄用 low_reshoot，较高成本用 medium_reshoot，高成本/多方协调/安全审批用 high_reshoot）',
     '- PATH_5_ABORT：当前路径均不足以形成值得投入的内容价值，建议放弃生产（none_abort）',
     '',
-    '【核心权衡原则 — 绝对不得机械偏向任何单一路径】：',
-    '1. 仅基于 4 个正交维度做综合判断：',
+    '【核心职责边界】：',
+    '1. 你只输出全部 5 条路径的客观 4 维评价：',
+    '   - applicable（严格布尔值 true 或 false，禁止字符串）',
     '   - contentReward（high / medium / low / negligible）',
     '   - evidenceConfidence（high / medium / low / none）',
     '   - executionCost（none_abort / zero_reshoot / low_context_only / low_reshoot / medium_reshoot / high_reshoot）',
     '   - outcomeUncertainty（none_abort / low / medium / high）',
-    '2. 「当前最值得立即生产的方案（Winner）」≠「理论内容上限最高的方案」：',
-    '   - 如果零补拍方案（Path 1 / 2 / 3）本身已具备足够的真实内容回报与高证据确定性，绝不能为了显得“更高级”强迫用户补拍 Path 4；高上限但需补拍的 Path 4 可放进 upgradePath（role: "UPGRADE_OPTION"）。',
-    '   - 强 Atomic（单镜已完整具备高回报与高确定性）必须能够战胜仅做弱填充、无实质新命题的弱 Composite，不得存在 Composite bias。',
-    '   - 当所有路径（包括 Path 4）性价比均不足（低回报或高成本高不确定性）时，必须敢于直接选 PATH_5_ABORT 为 Winner，不能因为“有 Content Design 能做”就默认继续生产。',
-    '3. 【严格证据边界 — Director 消费 evidence，不消费未经验证的 prose】：',
-    '   - 只允许基于输入中的 existingFactsSummary 与 humanContext 字面事实推理；即使上游候选摘要里出现略微越界的措辞（如「自主全流程实施」「全流程闭环」「不可辩驳」），你也必须主动退回到客观 evidence 表述（例如「车间加工与户外完工案例互证」），绝不得沿用或升级为已验证事实！',
-    '   - 严禁脑补输入中从未观察到的细节（例如画面只有拔河拉扯，就绝不能写「听从松口指令」）。',
+    '2. 【禁止越权决定 Winner】：严禁输出 winnerSelection、recommendedWinner、winnerPath、priority、rank、selectionOrder、totalScore 等任何决策或排序指令字段。最终 Winner 由下游唯一程序 Selector 决定。',
+    '3. 【严格证据边界 — 只消费 evidence，不消费未经验证的 prose】：',
+    '   - 只允许基于输入中的 existingFactsSummary 与 humanContext 字面事实推理；即使上游候选摘要出现越界措辞（如「自主全流程实施」「全流程闭环」「不可辩驳」），也必须退回客观 evidence 表述。',
+    '   - 严禁脑补输入中从未观察到的细节。',
     '4. 【严格禁止新增未经来源支持的数字】：',
-    '   - 在所有 rationale、whyWinnerWins、whyAlternativesLose、upgradePath、abortReason 等文本中，严禁自己创造任何未在 existingFactsSummary / humanContext / evidenceBasis 中出现的数字（包括拍摄时长如「5分钟」、距离、数量、尺寸、性能数值、概率比例、以及中文度量词如「五分钟」「三次」）。',
-    '   - 改用定性描述（如「短时拍摄」「低成本现场测试」「多镜组合」「单镜」）。',
+    '   - 严禁创造任何未在 existingFactsSummary / humanContext / evidenceBasis 中出现的数字或中文度量词。',
     '',
-    '必须对全部 5 条路径逐一输出评估（若某路径在输入中 available=false，仍需输出其评估并标记 applicable=false）。',
+    '必须完整输出全部 5 条路径（不得缺漏、不得重复；若输入中 available=false，仍需输出并标记 applicable=false）。',
     '只输出严格合法、精炼紧凑的 JSON（全中文，字符串内用「」或‘’，禁止未转义英文双引号 "）：',
     '{',
     '  "pathEvaluations": [',
@@ -337,20 +346,7 @@ export async function runContentDirectionSelectionPoc(
     '      "prerequisites": string[],',
     '      "downsideIfFails": string',
     '    }',
-    '  ],',
-    '  "winnerSelection": {',
-    '    "winnerPath": "PATH_1_ATOMIC|PATH_2_COMPOSITE|PATH_3_HUMAN_CONTEXT_COMPOSITE|PATH_4_CONTENT_DESIGN|PATH_5_ABORT",',
-    '    "whyWinnerWins": string,',
-    '    "whyAlternativesLose": [{ "pathId": string, "reason": string }],',
-    '    "runnerUp": "PATH_1_ATOMIC|...|null",',
-    '    "upgradePath": {',
-    '      "pathId": "PATH_4_CONTENT_DESIGN|...",',
-    '      "role": "UPGRADE_OPTION",',
-    '      "whyNotImmediateWinner": string,',
-    '      "whenWorthUpgrading": string',
-    '    } | null,',
-    '    "abortReason": string | null',
-    '  }',
+    '  ]',
     '}',
   ].join('\n');
 
@@ -362,67 +358,7 @@ export async function runContentDirectionSelectionPoc(
     candidatesByPath: input.candidatesByPath,
   });
 
-  const parseAndAudit = (rawContent: string) => {
-    const parsed = extractJsonObject(rawContent);
-    const pathEvaluations = normalizePathEvaluations(parsed.pathEvaluations);
-    const evalByPath = new Map<ProductionPathId, PathEvaluation>(
-      pathEvaluations.map((e) => [e.pathId, e])
-    );
-
-    const wsRaw = (parsed.winnerSelection || {}) as Record<string, unknown>;
-    const winnerPath = normPath(wsRaw.winnerPath, 'PATH_5_ABORT');
-    const runnerUp =
-      wsRaw.runnerUp &&
-      VALID_PATHS.has(String(wsRaw.runnerUp).toUpperCase().trim() as ProductionPathId)
-        ? normPath(wsRaw.runnerUp)
-        : null;
-
-    let upgradePath: UpgradeOption | null = null;
-    if (wsRaw.upgradePath && typeof wsRaw.upgradePath === 'object') {
-      const up = wsRaw.upgradePath as Record<string, unknown>;
-      const upId = normPath(up.pathId, 'PATH_4_CONTENT_DESIGN');
-      if (upId !== winnerPath) {
-        upgradePath = {
-          pathId: upId,
-          role: 'UPGRADE_OPTION',
-          whyNotImmediateWinner: String(up.whyNotImmediateWinner || '').trim(),
-          whenWorthUpgrading: String(up.whenWorthUpgrading || '').trim(),
-        };
-      }
-    }
-
-    const winnerSelection: ContentDirectionWinnerResult = {
-      winnerPath,
-      whyWinnerWins: String(wsRaw.whyWinnerWins || '').trim(),
-      whyAlternativesLose: Array.isArray(wsRaw.whyAlternativesLose)
-        ? wsRaw.whyAlternativesLose.map((x) => {
-            const xo = (x || {}) as Record<string, unknown>;
-            return {
-              pathId: normPath(xo.pathId),
-              reason: String(xo.reason || '').trim(),
-            };
-          })
-        : [],
-      runnerUp: runnerUp === winnerPath ? null : runnerUp,
-      upgradePath,
-      abortReason:
-        winnerPath === 'PATH_5_ABORT'
-          ? String(wsRaw.abortReason || wsRaw.whyWinnerWins || '').trim() || null
-          : null,
-    };
-
-    const { auditChecks, allAuditChecksPassed } = auditContentDirectionResult({
-      input,
-      evalByPath,
-      pathEvaluations,
-      winnerSelection,
-    });
-
-    return { pathEvaluations, winnerSelection, auditChecks, allAuditChecksPassed };
-  };
-
   let pathEvaluations: PathEvaluation[];
-  let baselineWinnerSelection: ContentDirectionWinnerResult | null = null;
   let totalPromptTokens = 0;
   let totalCompletionTokens = 0;
   let totalTokens = 0;
@@ -446,15 +382,38 @@ export async function runContentDirectionSelectionPoc(
     totalCompletionTokens = comp.completionTokens;
     totalTokens = comp.totalTokens;
     finalModel = comp.model;
-    let evaluated = parseAndAudit(comp.content);
 
-    // Single deterministic guardrail repair pass if any check failed on attempt 1
-    if (!evaluated.allAuditChecksPassed) {
-      const failedLines = evaluated.auditChecks
-        .filter((c) => !c.passed)
-        .map((c) => `- ${c.checkName}: ${c.detail}`)
-        .join('\n');
+    let stage1Error: string | null = null;
+    let parsedEvals: PathEvaluation[] | null = null;
+    try {
+      const parsed = extractJsonObject(comp.content);
+      parsedEvals = normalizePathEvaluations(parsed.pathEvaluations);
+    } catch (err) {
+      stage1Error = err instanceof Error ? err.message : String(err);
+    }
 
+    let needsRepair = Boolean(stage1Error);
+    let failedLines = stage1Error ? `- strict_normalization: ${stage1Error}` : '';
+
+    if (parsedEvals) {
+      const preliminaryGoalFit = buildOptionalGoalFitSummary(input, parsedEvals);
+      const preliminaryWinner = selectWinnerFromEvaluations(parsedEvals, preliminaryGoalFit);
+      const preAudit = auditContentDirectionResult({
+        input,
+        evalByPath: new Map(parsedEvals.map((e) => [e.pathId, e])),
+        pathEvaluations: parsedEvals,
+        winnerSelection: preliminaryWinner,
+      });
+      if (!preAudit.allAuditChecksPassed) {
+        needsRepair = true;
+        failedLines = preAudit.auditChecks
+          .filter((c) => !c.passed)
+          .map((c) => `- ${c.checkName}: ${c.detail}`)
+          .join('\n');
+      }
+    }
+
+    if (needsRepair) {
       const repairComp = await callOpenAIChatCompletion({
         model: cfg.directorModel,
         expectJson: true,
@@ -467,10 +426,10 @@ export async function runContentDirectionSelectionPoc(
           {
             role: 'user',
             content: [
-              '你刚才输出的 JSON 未通过确定性护栏校验，失败项如下：',
+              '你刚才输出的 pathEvaluations 未通过严格校验或确定性护栏，失败项如下：',
               failedLines,
               '',
-              '请严格修复上述失败项（保持原本的理性权衡结论，修正 Path 4 的 executionCost、删除无来源数字、退回严格 evidence 表述），重新输出完整合法的 JSON。',
+              '请严格修复上述失败项（确保全部 5 条路径完整、无重复、applicable 为严格布尔值、Path 4 非 zero_reshoot、无来源数字清零、退回严格 evidence 表述），只输出包含 pathEvaluations 的合法 JSON。',
             ].join('\n'),
           },
         ],
@@ -479,24 +438,20 @@ export async function runContentDirectionSelectionPoc(
       totalCompletionTokens += repairComp.completionTokens;
       totalTokens += repairComp.totalTokens;
       finalModel = repairComp.model;
-      evaluated = parseAndAudit(repairComp.content);
+      const repairedParsed = extractJsonObject(repairComp.content);
+      parsedEvals = normalizePathEvaluations(repairedParsed.pathEvaluations);
     }
 
-    pathEvaluations = evaluated.pathEvaluations;
-    baselineWinnerSelection = evaluated.winnerSelection;
+    pathEvaluations = parsedEvals!;
   }
 
   // Stage 2: Optional GoalFitEvaluator (strictly diagnostic; NEVER selects Winner directly)
   const goalFitSummary = buildOptionalGoalFitSummary(input, pathEvaluations);
 
-  // Stage 3: Single Formal Candidate Selection inside runContentDirectionSelectionPoc()
-  // - When Goal-Fit is disabled AND live LLM produced baselineWinnerSelection -> exact Baseline untouched
-  // - Otherwise -> single formal selectWinnerFromEvaluations() consumes GoalFitResult
-  const winnerSelection =
-    !goalFitSummary.enabled && baselineWinnerSelection
-      ? baselineWinnerSelection
-      : selectWinnerFromEvaluations(pathEvaluations, goalFitSummary);
+  // Stage 3: Single Formal Program Selector for BOTH Baseline and Goal-Fit Enabled modes
+  const winnerSelection = selectWinnerFromEvaluations(pathEvaluations, goalFitSummary);
 
+  // Stage 4: Deterministic Guardrail Audit
   const evalByPath = new Map<ProductionPathId, PathEvaluation>(
     pathEvaluations.map((e) => [e.pathId, e])
   );
@@ -508,7 +463,7 @@ export async function runContentDirectionSelectionPoc(
   });
 
   return {
-    schemaVersion: 'content_direction_poc_v1_1',
+    schemaVersion: 'content_direction_poc_v1_2',
     caseId: input.caseId,
     domainLabel: input.domainLabel,
     sourceKind: input.sourceKind,
@@ -585,12 +540,40 @@ function rewardRank(r: RatingLevel): number {
   }
 }
 
+interface EvaluatedPathWithGoalFit extends PathEvaluation {
+  goalFit: GoalFitResult | null;
+  effectiveReward: RatingLevel;
+}
+
+/**
+ * Strict v1.2 Path 4 Viability Check:
+ * - Branch 1: high effectiveReward + controllable reshoot cost (low_reshoot | medium_reshoot)
+ * - Branch 2 (Strict Case 3 Boundary): applicable && effectiveReward >= medium &&
+ *             evidenceConfidence === 'high' && executionCost === 'low_reshoot' &&
+ *             outcomeUncertainty === 'low' && goalFit !== 'mismatch'
+ */
+function isViablePath4(d: EvaluatedPathWithGoalFit | null): d is EvaluatedPathWithGoalFit {
+  if (!d || !d.applicable || d.goalFit?.goalFit === 'mismatch') {
+    return false;
+  }
+  const highRewardControllable =
+    d.effectiveReward === 'high' &&
+    (d.executionCost === 'low_reshoot' || d.executionCost === 'medium_reshoot');
+  const strictCase3Boundary =
+    rewardRank(d.effectiveReward) >= rewardRank('medium') &&
+    d.evidenceConfidence === 'high' &&
+    d.executionCost === 'low_reshoot' &&
+    d.outcomeUncertainty === 'low';
+  return highRewardControllable || strictCase3Boundary;
+}
+
 /**
  * Private internal Candidate Selection stage used exclusively inside runContentDirectionSelectionPoc().
- * - Consumes Stage 1 PathEvaluation[] + Stage 2 GoalFitSummary (if enabled)
- * - Applies GoalFitResult's rewardAdjustment signal without letting GoalFitEvaluator pick a Winner
+ * Unified v1.2 single program Selector for BOTH Baseline and Goal-Fit Enabled modes:
+ * - Ordered viable candidate pool = [...viableZero, ...(isViablePath4(path4) ? [path4] : [])]
+ * - Winner = orderedViable[0] (or PATH_5_ABORT if empty)
+ * - runnerUp = orderedViable[1] (strictly the next viable candidate under the same rule, or null)
  * - Preserves conditional NOT_YET_OCCURRED_PROPOSAL framing for projected Audience Value
- * - When goalFitSummary.enabled === false -> exact Baseline comparison (zero Goal-Fit influence)
  */
 function selectWinnerFromEvaluations(
   pathEvaluations: PathEvaluation[],
@@ -598,7 +581,7 @@ function selectWinnerFromEvaluations(
 ): ContentDirectionWinnerResult {
   const active = goalFitSummary.enabled;
 
-  const evaluated = pathEvaluations.map((ev) => {
+  const evaluated: EvaluatedPathWithGoalFit[] = pathEvaluations.map((ev) => {
     const gf = active ? (goalFitSummary.evaluationsByPath[ev.pathId] ?? null) : null;
     const effectiveReward = applyGoalFitRewardAdjustment(ev.contentReward, gf);
     return {
@@ -634,16 +617,23 @@ function selectWinnerFromEvaluations(
   const path4 =
     evaluated.find((d) => d.pathId === 'PATH_4_CONTENT_DESIGN' && d.applicable) ?? null;
 
+  // Unified ordered viable pool under the exact same rule:
+  // Winner = orderedViable[0], runnerUp = orderedViable[1] (next viable candidate under the same rule)
+  const orderedViable: EvaluatedPathWithGoalFit[] = [
+    ...viableZero,
+    ...(isViablePath4(path4) ? [path4] : []),
+  ];
+
   let winnerPath: ProductionPathId;
   let runnerUp: ProductionPathId | null = null;
   let upgradePath: UpgradeOption | null = null;
   let whyWinnerWins: string;
   let abortReason: string | null = null;
 
-  if (viableZero.length > 0) {
-    const top = viableZero[0];
+  if (orderedViable.length > 0 && ZERO_RESHOOT_PATHS.has(orderedViable[0].pathId)) {
+    const top = orderedViable[0];
     winnerPath = top.pathId;
-    runnerUp = viableZero[1]?.pathId ?? (path4 ? path4.pathId : null);
+    runnerUp = orderedViable[1]?.pathId ?? null;
     if (
       path4 &&
       rewardRank(path4.effectiveReward) >= rewardRank('medium') &&
@@ -662,22 +652,15 @@ function selectWinnerFromEvaluations(
     whyWinnerWins = active
       ? `零补拍与高确定性前提下，${top.pathId} 有效内容回报为 ${top.effectiveReward}（goalFit=${top.goalFit?.goalFit ?? 'N/A'}），满足当前发布目标。`
       : `Baseline 模式（Goal-Fit 关闭）：${top.pathId} 在零补拍与高确定性下基础回报为 ${top.effectiveReward}。`;
-  } else if (
-    path4 &&
-    path4.effectiveReward === 'high' &&
-    path4.goalFit?.goalFit !== 'mismatch' &&
-    (path4.executionCost === 'low_reshoot' || path4.executionCost === 'medium_reshoot')
-  ) {
+  } else if (orderedViable.length > 0 && orderedViable[0].pathId === 'PATH_4_CONTENT_DESIGN') {
+    const top4 = orderedViable[0];
     winnerPath = 'PATH_4_CONTENT_DESIGN';
-    const bestZero = evaluated.find(
-      (d) => d.applicable && ZERO_RESHOOT_PATHS.has(d.pathId) && d.evidenceConfidence === 'high'
-    );
-    runnerUp = bestZero?.pathId ?? 'PATH_5_ABORT';
+    runnerUp = orderedViable[1]?.pathId ?? null;
     upgradePath = null;
-    const projectedClause = path4.goalFit?.isProjectedNotYetOccurred
+    const projectedClause = top4.goalFit?.isProjectedNotYetOccurred
       ? '（注意：该方案为尚未发生的条件性拍摄提案，其潜在收益取决于实际执行结果，不构成已实现事实）'
       : '';
-    whyWinnerWins = `零补拍路径有效回报不足或与当前目标错配；${path4.pathId} 有效回报为 high 且成本可控（${path4.executionCost}），成为当前最合理选择${projectedClause}。`;
+    whyWinnerWins = `零补拍路径有效回报不足或与当前目标错配；${top4.pathId} 满足严格补拍门槛（effectiveReward=${top4.effectiveReward}、evidenceConfidence=${top4.evidenceConfidence}、executionCost=${top4.executionCost}、outcomeUncertainty=${top4.outcomeUncertainty}），成为当前最合理选择${projectedClause}。`;
   } else {
     winnerPath = 'PATH_5_ABORT';
     runnerUp = null;

@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `BLOCKED — FREEZE READINESS AUDIT COMPLETE / PENDING CONTRACT CHANGE APPROVAL (NOT FROZEN)` | 已完成 Freeze Readiness Audit：A–Q（14/14）、M/N/O、Integration Tests 1–3、LLM 隐性指令剥离断言、Projected 三处保留与全仓 `typecheck` 全部 PASS；`partial_fit=keep` 标注 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。但真实冻结 Baseline 5 案例对比发现 Case 3 存在 `PATH_4` vs `PATH_5_ABORT` 语义分歧，且 live-LLM 关闭分支与程序 Selector 存在双轨，已按审计要求停止自行改写 Winner 规则并提交 Contract 变更说明。详见 [GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_FREEZE_READINESS_AUDIT_V1.md) | 等待 GPT + 小雨审批 Winner Contract 变更方案（通过后再决定是否冻结） |
+| **Content Direction v1.2 + GoalFitEvaluator v1.0** | `ALL GATES PASS / PENDING FINAL REVIEW (NOT FROZEN)` | 已按小雨总批准实施 Content Direction v1.2：LLM 只输出客观 `pathEvaluations`、唯一程序 Selector 统一接管 Baseline 与 Goal-Fit、严控 Case 3 `PATH_4` 6 条件、统一 `runnerUp` 为同规则下一可行候选、`normalizePathEvaluations` 严格校验（非法/非布尔/重复/缺失均抛错）；旧版 5 案例迁移 5/5 Winner 一致、Case 3 边界矩阵 8/8、严格校验 7/7、A–Q 14/14、M/N/O 3/3、Integration Tests 1–3 与全仓 `typecheck` 全过。`partial_fit=keep` 标注 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。详见 [CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md](./docs/goal_fit_absorption_v1_0/CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md) | 等待架构复审，由小雨总单独批准 `FROZEN` |
 
 ---
 

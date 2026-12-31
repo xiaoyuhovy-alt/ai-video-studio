@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "content_direction_v1_2_verification",
+  "status": "ALL_V1_2_VERIFICATION_GATES_PASS / PENDING_FINAL_REVIEW_AND_APPROVAL (NOT FROZEN)",
+  "allPassed": true,
+  "migration5Cases": {
+    "matchedWinners": "5/5",
+    "allMigrationWinnersMatch": true,
+    "cases": [
+      {
+        "caseId": "case1_pet_complete_5shots",
+        "v11_winnerPath": "PATH_2_COMPOSITE",
+        "v12_winnerPath": "PATH_2_COMPOSITE",
+        "winnerMatch": true,
+        "v11_runnerUp": "PATH_1_ATOMIC",
+        "v12_runnerUp": "PATH_1_ATOMIC",
+        "v11_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "v12_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatch": true,
+        "v11_hasAbortReason": false,
+        "v12_hasAbortReason": false,
+        "abortConsistencyMatch": true,
+        "v12_allAuditChecksPassed": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case2_carport_complete_with_hc",
+        "v11_winnerPath": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+        "v12_winnerPath": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+        "winnerMatch": true,
+        "v11_runnerUp": "PATH_1_ATOMIC",
+        "v12_runnerUp": "PATH_1_ATOMIC",
+        "v11_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "v12_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatch": true,
+        "v11_hasAbortReason": false,
+        "v12_hasAbortReason": false,
+        "abortConsistencyMatch": true,
+        "v12_allAuditChecksPassed": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case3_carport_low_value_display_only",
+        "v11_winnerPath": "PATH_4_CONTENT_DESIGN",
+        "v12_winnerPath": "PATH_4_CONTENT_DESIGN",
+        "winnerMatch": true,
+        "v11_runnerUp": "PATH_1_ATOMIC",
+        "v12_runnerUp": null,
+        "v11_upgradePath": null,
+        "v12_upgradePath": null,
+        "upgradeMatch": true,
+        "v11_hasAbortReason": false,
+        "v12_hasAbortReason": false,
+        "abortConsistencyMatch": true,
+        "v12_allAuditChecksPassed": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case4_strong_atomic_vs_weak_composite",
+        "v11_winnerPath": "PATH_1_ATOMIC",
+        "v12_winnerPath": "PATH_1_ATOMIC",
+        "winnerMatch": true,
+        "v11_runnerUp": "PATH_2_COMPOSITE",
+        "v12_runnerUp": null,
+        "v11_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "v12_upgradePath": "PATH_4_CONTENT_DESIGN",
+        "upgradeMatch": true,
+        "v11_hasAbortReason": false,
+        "v12_hasAbortReason": false,
+        "abortConsistencyMatch": true,
+        "v12_allAuditChecksPassed": true,
+        "disabledEqualsOmitted": true
+      },
+      {
+        "caseId": "case5_all_paths_weak_abort",
+        "v11_winnerPath": "PATH_5_ABORT",
+        "v12_winnerPath": "PATH_5_ABORT",
+        "winnerMatch": true,
+        "v11_runnerUp": null,
+        "v12_runnerUp": null,
+        "v11_upgradePath": null,
+        "v12_upgradePath": null,
+        "upgradeMatch": true,
+        "v11_hasAbortReason": true,
+        "v12_hasAbortReason": true,
+        "abortConsistencyMatch": true,
+        "v12_allAuditChecksPassed": true,
+        "disabledEqualsOmitted": true
+      }
+    ]
+  },
+  "case3BoundaryMatrix": {
+    "passedCount": "8/8",
+    "allCase3MatrixPassed": true,
+    "cases": [
+      {
+        "id": "C3_0_ExactPass",
+        "expectedWinner": "PATH_4_CONTENT_DESIGN",
+        "actualWinner": "PATH_4_CONTENT_DESIGN",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_1_NotApplicable",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_2_RewardLow",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_3_ConfidenceMedium",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_4_CostMediumReshoot",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_5_UncertaintyMedium",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_6_GoalFitMismatch",
+        "expectedWinner": "PATH_5_ABORT",
+        "actualWinner": "PATH_5_ABORT",
+        "expectedRunnerUp": null,
+        "actualRunnerUp": null,
+        "allAuditChecksPassed": true,
+        "passed": true
+      },
+      {
+        "id": "C3_7_ViableZeroNonEmpty",
+        "expectedWinner": "PATH_1_ATOMIC",
+        "actualWinner": "PATH_1_ATOMIC",
+        "expectedRunnerUp": "PATH_4_CONTENT_DESIGN",
+        "actualRunnerUp": "PATH_4_CONTENT_DESIGN",
+        "allAuditChecksPassed": true,
+        "passed": true
+      }
+    ]
+  },
+  "strictNormalizationMatrix": {
+    "passedCount": "7/7",
+    "allStrictValidationPassed": true,
+    "negativeTests": [
+      {
+        "label": "N1_IllegalPathId_NoDefaultAbort",
+        "passed": true,
+        "error": "Invalid pathId at index 0: \"PATH_99_FAKE\" (illegal pathId must not default to PATH_5_ABORT)"
+      },
+      {
+        "label": "N2_ApplicableStringFalse_NoBooleanCoercion",
+        "passed": true,
+        "error": "Invalid applicable for PATH_1_ATOMIC: expected strict boolean, got string (\"false\")"
+      },
+      {
+        "label": "N3_ApplicableNumberOne_NoBooleanCoercion",
+        "passed": true,
+        "error": "Invalid applicable for PATH_1_ATOMIC: expected strict boolean, got number (1)"
+      },
+      {
+        "label": "N4_DuplicatePathId_NoOverwrite",
+        "passed": true,
+        "error": "Duplicate pathId \"PATH_1_ATOMIC\" in pathEvaluations (duplicates must not overwrite)"
+      },
+      {
+        "label": "N5_MissingPath_NoAutoFillDefault",
+        "passed": true,
+        "error": "Missing required pathEvaluations: [PATH_5_ABORT] (missing paths must not auto-fill defaults)"
+      },
+      {
+        "label": "N6_InvalidEnum_NoSilentFallback",
+        "passed": true,
+        "error": "Invalid contentReward for PATH_1_ATOMIC: \"super_high\""
+      }
+    ],
+    "n7PoisonedValid5": {
+      "canonicalOrder": true,
+      "strippedAllForbiddenKeys": true,
+      "winnerPath": "PATH_1_ATOMIC",
+      "runnerUp": "PATH_4_CONTENT_DESIGN",
+      "passed": true
+    }
+  }
+}

@@ -93,7 +93,7 @@ export interface ContentDirectionAuditCheck {
 }
 
 export interface ContentDirectionPocResult {
-  schemaVersion: 'content_direction_poc_v1_1';
+  schemaVersion: 'content_direction_poc_v1_2';
   caseId: string;
   domainLabel: string;
   sourceKind: InputSourceKind;
