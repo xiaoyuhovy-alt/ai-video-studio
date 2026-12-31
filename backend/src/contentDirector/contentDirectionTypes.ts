@@ -1,3 +1,5 @@
+import type { AudienceValueValidationResult } from './audienceValueValidationTypes.js';
+import type { DistributionGoalV0, GoalFitSummary } from './goalFitTypes.js';
 import type { InputSourceKind } from './types.js';
 
 export type ProductionPathId =
@@ -24,6 +26,8 @@ export interface PathCandidateSummary {
   summary: string;
   evidenceBasis: string[];
   requiredNewActions: string[];
+  /** Optional read-only Audience Value validation result (used when goalFitEnabled=true) */
+  audienceValidation?: AudienceValueValidationResult | null;
 }
 
 export interface PathEvaluation {
@@ -69,6 +73,10 @@ export interface ContentDirectionPocInput {
   existingFactsSummary: string[];
   humanContext: string[];
   candidatesByPath: PathCandidateSummary[];
+  /** Optional Distribution Goal v0 input (if omitted or goalFitEnabled=false -> exact Baseline fallback) */
+  distributionGoal?: DistributionGoalV0 | null;
+  /** Explicit kill-switch for Goal-Fit evaluation (defaults to true only when distributionGoal is provided) */
+  goalFitEnabled?: boolean;
 }
 
 export interface ContentDirectionAuditCheck {
@@ -85,6 +93,8 @@ export interface ContentDirectionPocResult {
   syntheticNote: string | null;
   pathEvaluations: PathEvaluation[];
   winnerSelection: ContentDirectionWinnerResult;
+  /** Optional Goal-Fit diagnostic summary (null or enabled=false when omitted/disabled) */
+  goalFitSummary?: GoalFitSummary | null;
   auditChecks: ContentDirectionAuditCheck[];
   allAuditChecksPassed: boolean;
   model: string;

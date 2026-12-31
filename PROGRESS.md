@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Distribution Goal v0 + Goal-Fit Shadow** | `PASS / STRESS TEST v0.1 (15/15) / NOT FROZEN` | 严格单变量 15 Case 压测（A–L 核心矩阵 + M `desiredViewerAction` 不变性 / N 3x 字节一致 / O 关闭恢复 Baseline）全量 15/15 PASS，无系统性偏见，报告见 [docs/goal_fit_stress_v0_1/goal_fit_stress_report.md](./docs/goal_fit_stress_v0_1/goal_fit_stress_report.md) | 具备进入正式 `GoalFitEvaluator` 架构设计条件，当前保持未冻结、0 改动 `backend/` |
+| **Distribution Goal v0 + GoalFitEvaluator v1.0** | `PASS / FROZEN 🔒` | 正式吸收完成：`goalFitTypes.ts` + 独立子模块 `goalFitEvaluator.ts`（只返 `GoalFitResult`，禁总分/概率/直接选 Winner）；`Content Direction` 可选接入 `distributionGoal` + `goalFitEnabled` 开关；A–L + `internal_brand` P/Q（14/14）+ M/N/O + 旧系统兼容 + Evidence Governance + Evaluator 越权断言全部 PASS，报告见 [docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md](./docs/goal_fit_absorption_v1_0/GOAL_FIT_ABSORPTION_V1_REPORT.md) | 已封版，等待 `tasks/` 新任务 |
 
 ---
 

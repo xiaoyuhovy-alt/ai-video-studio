@@ -1,5 +1,11 @@
 import { callOpenAIChatCompletion, getActiveOpenAIConfig } from '../ai/openaiClient.js';
 import { extractJsonObject } from '../intelligence/materialIntelligence.js';
+import type { AudienceValueValidationResult } from './audienceValueValidationTypes.js';
+import {
+  applyGoalFitRewardAdjustment,
+  evaluateGoalFit,
+} from './goalFitEvaluator.js';
+import type { DistributionGoalV0, GoalFitResult, GoalFitSummary } from './goalFitTypes.js';
 import type {
   ConfidenceLevel,
   ContentDirectionAuditCheck,
@@ -447,6 +453,7 @@ export async function runContentDirectionSelectionPoc(
     syntheticNote: input.syntheticNote ?? null,
     pathEvaluations: evaluated.pathEvaluations,
     winnerSelection: evaluated.winnerSelection,
+    goalFitSummary: buildOptionalGoalFitSummary(input, evaluated.pathEvaluations),
     auditChecks: evaluated.auditChecks,
     allAuditChecksPassed: evaluated.allAuditChecksPassed,
     model: finalModel,
@@ -455,5 +462,209 @@ export async function runContentDirectionSelectionPoc(
       completionTokens: totalCompletionTokens,
       totalTokens,
     },
+  };
+}
+
+/**
+ * Helper: Evaluates optional Goal-Fit per path without mutating frozen Baseline behavior
+ * when distributionGoal is absent or goalFitEnabled === false.
+ */
+function buildOptionalGoalFitSummary(
+  input: ContentDirectionPocInput,
+  pathEvaluations: PathEvaluation[]
+): GoalFitSummary {
+  const goal = input.distributionGoal ?? null;
+  const enabled = Boolean(goal) && input.goalFitEnabled !== false;
+  if (!enabled || !goal) {
+    return {
+      enabled: false,
+      goal: null,
+      evaluationsByPath: {},
+    };
+  }
+  const candByPath = new Map(input.candidatesByPath.map((c) => [c.pathId, c]));
+  const evaluationsByPath: Partial<Record<ProductionPathId, GoalFitResult>> = {};
+  for (const ev of pathEvaluations) {
+    const cand = candByPath.get(ev.pathId);
+    evaluationsByPath[ev.pathId] = evaluateGoalFit({
+      pathId: ev.pathId,
+      applicable: ev.applicable,
+      baseContentReward: ev.contentReward,
+      evidenceConfidence: ev.evidenceConfidence,
+      executionCost: ev.executionCost,
+      outcomeUncertainty: ev.outcomeUncertainty,
+      audienceValidation: cand?.audienceValidation ?? null,
+      distributionGoal: goal,
+    });
+  }
+  return {
+    enabled: true,
+    goal,
+    evaluationsByPath,
+  };
+}
+
+export interface DeterministicDirectionCandidate {
+  pathId: ProductionPathId;
+  applicable: boolean;
+  baseContentReward: RatingLevel;
+  evidenceConfidence: ConfidenceLevel;
+  executionCost: ExecutionCostLevel;
+  outcomeUncertainty: UncertaintyLevel;
+  audienceValidation?: AudienceValueValidationResult | null;
+}
+
+export interface DeterministicDirectionSelectionOutput {
+  caseId: string;
+  goalFitEnabled: boolean;
+  goal: DistributionGoalV0 | null;
+  goalFitByPath: Partial<Record<ProductionPathId, GoalFitResult>>;
+  effectiveRewardByPath: Partial<Record<ProductionPathId, RatingLevel>>;
+  winnerPath: ProductionPathId;
+  runnerUp: ProductionPathId | null;
+  upgradePath: ProductionPathId | null;
+  whyWinnerWins: string;
+}
+
+const ZERO_RESHOOT_PATHS = new Set<ProductionPathId>([
+  'PATH_1_ATOMIC',
+  'PATH_2_COMPOSITE',
+  'PATH_3_HUMAN_CONTEXT_COMPOSITE',
+]);
+
+function rewardRank(r: RatingLevel): number {
+  switch (r) {
+    case 'high':
+      return 3;
+    case 'medium':
+      return 2;
+    case 'low':
+      return 1;
+    case 'negligible':
+      return 0;
+  }
+}
+
+/**
+ * Deterministic Direction Selector consuming optional DistributionGoalV0 + GoalFitEvaluator.
+ * - When distributionGoal is absent OR goalFitEnabled === false -> exact Baseline fallback.
+ * - When enabled -> delegates Goal-Fit diagnosis strictly to independent GoalFitEvaluator,
+ *   applies rewardAdjustment, then runs path-agnostic comparison (preserving PATH_5_ABORT).
+ */
+export function selectDirectionWithOptionalGoalFit(params: {
+  caseId: string;
+  candidates: DeterministicDirectionCandidate[];
+  distributionGoal?: DistributionGoalV0 | null;
+  goalFitEnabled?: boolean;
+}): DeterministicDirectionSelectionOutput {
+  const { caseId, candidates, distributionGoal = null } = params;
+  const active = Boolean(distributionGoal) && params.goalFitEnabled !== false;
+
+  const goalFitByPath: Partial<Record<ProductionPathId, GoalFitResult>> = {};
+  const effectiveRewardByPath: Partial<Record<ProductionPathId, RatingLevel>> = {};
+
+  const evaluated = candidates.map((c) => {
+    const gf =
+      active && distributionGoal
+        ? evaluateGoalFit({
+            pathId: c.pathId,
+            applicable: c.applicable,
+            baseContentReward: c.baseContentReward,
+            evidenceConfidence: c.evidenceConfidence,
+            executionCost: c.executionCost,
+            outcomeUncertainty: c.outcomeUncertainty,
+            audienceValidation: c.audienceValidation ?? null,
+            distributionGoal,
+          })
+        : null;
+
+    if (gf) {
+      goalFitByPath[c.pathId] = gf;
+    }
+
+    const effectiveReward = applyGoalFitRewardAdjustment(c.baseContentReward, gf);
+    effectiveRewardByPath[c.pathId] = effectiveReward;
+
+    return {
+      ...c,
+      goalFit: gf,
+      effectiveReward,
+    };
+  });
+
+  // Path-agnostic Tier 1: viable zero-reshoot paths
+  const viableZero = evaluated
+    .filter(
+      (d) =>
+        d.applicable &&
+        ZERO_RESHOOT_PATHS.has(d.pathId) &&
+        rewardRank(d.effectiveReward) >= rewardRank('medium') &&
+        d.evidenceConfidence === 'high' &&
+        d.goalFit?.goalFit !== 'mismatch'
+    )
+    .sort((a, b) => {
+      const diff = rewardRank(b.effectiveReward) - rewardRank(a.effectiveReward);
+      if (diff !== 0) return diff;
+      const tieOrder: Record<ProductionPathId, number> = {
+        PATH_1_ATOMIC: 0,
+        PATH_2_COMPOSITE: 1,
+        PATH_3_HUMAN_CONTEXT_COMPOSITE: 2,
+        PATH_4_CONTENT_DESIGN: 3,
+        PATH_5_ABORT: 4,
+      };
+      return tieOrder[a.pathId] - tieOrder[b.pathId];
+    });
+
+  const path4 = evaluated.find((d) => d.pathId === 'PATH_4_CONTENT_DESIGN' && d.applicable) ?? null;
+
+  let winnerPath: ProductionPathId;
+  let runnerUp: ProductionPathId | null = null;
+  let upgradePath: ProductionPathId | null = null;
+  let whyWinnerWins: string;
+
+  if (viableZero.length > 0) {
+    const top = viableZero[0];
+    winnerPath = top.pathId;
+    runnerUp = viableZero[1]?.pathId ?? (path4 ? path4.pathId : null);
+    if (
+      path4 &&
+      rewardRank(path4.effectiveReward) >= rewardRank('medium') &&
+      path4.goalFit?.goalFit !== 'mismatch'
+    ) {
+      upgradePath = path4.pathId;
+    }
+    whyWinnerWins = active
+      ? `零补拍与高确定性前提下，${top.pathId} 有效内容回报为 ${top.effectiveReward}（goalFit=${top.goalFit?.goalFit ?? 'N/A'}），满足当前目标。`
+      : `Baseline 模式（Goal-Fit 关闭）：${top.pathId} 在零补拍与高确定性下基础回报为 ${top.effectiveReward}。`;
+  } else if (
+    path4 &&
+    path4.effectiveReward === 'high' &&
+    path4.goalFit?.goalFit !== 'mismatch' &&
+    (path4.executionCost === 'low_reshoot' || path4.executionCost === 'medium_reshoot')
+  ) {
+    winnerPath = 'PATH_4_CONTENT_DESIGN';
+    const bestZero = evaluated.find(
+      (d) => d.applicable && ZERO_RESHOOT_PATHS.has(d.pathId) && d.evidenceConfidence === 'high'
+    );
+    runnerUp = bestZero?.pathId ?? 'PATH_5_ABORT';
+    upgradePath = null;
+    whyWinnerWins = `零补拍路径有效回报不足或目标错配；PATH_4_CONTENT_DESIGN 有效回报为 high 且成本可控（${path4.executionCost}），成为当前最合理选择。`;
+  } else {
+    winnerPath = 'PATH_5_ABORT';
+    runnerUp = null;
+    upgradePath = null;
+    whyWinnerWins = `零补拍路径与补拍路径均不满足有效回报/成本要求，诚实选择 PATH_5_ABORT。`;
+  }
+
+  return {
+    caseId,
+    goalFitEnabled: active,
+    goal: active ? distributionGoal : null,
+    goalFitByPath,
+    effectiveRewardByPath,
+    winnerPath,
+    runnerUp,
+    upgradePath,
+    whyWinnerWins,
   };
 }
