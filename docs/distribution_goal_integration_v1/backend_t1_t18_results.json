@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "distribution_goal_backend_t1_t18_v1",
+  "status": "BACKEND_T1_T18_ALL_PASS / PAUSED_FOR_REVIEW (NOT FROZEN)",
+  "passedCount": "18/18",
+  "allPassed": true,
+  "results": [
+    {
+      "id": "T1",
+      "name": "Valid 3-field enum combination",
+      "passed": true,
+      "detail": "status=201, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goalSource=explicit_user_input"
+    },
+    {
+      "id": "T2",
+      "name": "Invalid enum rejected with 400",
+      "passed": true,
+      "detail": "status=400, code=INVALID_DISTRIBUTION_GOAL"
+    },
+    {
+      "id": "T3",
+      "name": "Partial distributionGoal rejected with 400",
+      "passed": true,
+      "detail": "status=400, code=INVALID_DISTRIBUTION_GOAL"
+    },
+    {
+      "id": "T4",
+      "name": "Baseline 3-way fallback byte-identical",
+      "passed": true,
+      "detail": "omitted=null=disabled byte-identical=true"
+    },
+    {
+      "id": "T5",
+      "name": "Anti-implicit-inference (ignores purpose & draft when null)",
+      "passed": true,
+      "detail": "winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goalSource=none_baseline, snapshot=null"
+    },
+    {
+      "id": "T6",
+      "name": "Option C multi-goal immutable snapshots",
+      "passed": true,
+      "detail": "run1=PATH_3_HUMAN_CONTEXT_COMPOSITE, run2=PATH_4_CONTENT_DESIGN, run1Unchanged=true"
+    },
+    {
+      "id": "T7",
+      "name": "desiredViewerAction does not alter GoalFit or Winner",
+      "passed": true,
+      "detail": "distinctWinners=1, distinctGoalFits=1"
+    },
+    {
+      "id": "T8",
+      "name": "Legacy project null draft & Baseline compat",
+      "passed": true,
+      "detail": "draft=null, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE"
+    },
+    {
+      "id": "T9",
+      "name": "Frozen layer zero regression (verified via v1.2 + A-Q + typecheck)",
+      "passed": true,
+      "detail": "Delegated to run_content_direction_v1_2_verification + run_goal_fit_decision_chain_verification + typecheck"
+    },
+    {
+      "id": "T10",
+      "name": "Switch conflict null/omitted + goalFitEnabled=true -> 400",
+      "passed": true,
+      "detail": "nullStatus=400/GOAL_FIT_REQUIRES_DISTRIBUTION_GOAL, omitStatus=400/GOAL_FIT_REQUIRES_DISTRIBUTION_GOAL"
+    },
+    {
+      "id": "T11",
+      "name": "Valid goal + goalFitEnabled=false -> Baseline with preserved snapshot",
+      "passed": true,
+      "detail": "enabled=false, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, snapshotPreserved=true"
+    },
+    {
+      "id": "T12",
+      "name": "Server-derived goalSource ignores client spoofing",
+      "passed": true,
+      "detail": "match=matches_project_draft, diff=explicit_user_input, null=none_baseline"
+    },
+    {
+      "id": "T13",
+      "name": "Run snapshot completeness (asset/input/selector/contract/model/prompt/code)",
+      "passed": true,
+      "detail": "selector=content_direction_selector_v1_2, schema=content_direction_poc_v1_2, model=pre_evaluated_deterministic, codeRev=74cfcd2+dg-v1-backend"
+    },
+    {
+      "id": "T14",
+      "name": "Draft update/clear leaves historical Runs byte-identical",
+      "passed": true,
+      "detail": "byteIdentical=true"
+    },
+    {
+      "id": "T15",
+      "name": "Idempotency replay (200 same runId) & conflict (409)",
+      "passed": true,
+      "detail": "first=201, replay=200/true, conflict=409/IDEMPOTENCY_KEY_CONFLICT"
+    },
+    {
+      "id": "T16",
+      "name": "Immutability trigger + soft archive + 409 delete protection",
+      "passed": true,
+      "detail": "triggerBlocked=true, archived=archived, deleteStatus=409/RUN_REFERENCED_BY_CONTENT_PLAN"
+    },
+    {
+      "id": "T17",
+      "name": "Content Plan single-source Run 1 binding unaffected by Run 2 or draft",
+      "passed": true,
+      "detail": "sourceRunId=cdrun_8d78f57d-7151-4757-9c1f-c38a569aa8b4, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goal={\"targetAudienceStage\":\"existing_prospect\",\"primaryObjective\":\"trust_building\",\"desiredViewerAction\":\"inquiry\"}"
+    },
+    {
+      "id": "T18",
+      "name": "Correction creates new Run with parentRunId lineage",
+      "passed": true,
+      "detail": "newRunId=cdrun_6db9d1e8-0481-4f73-8cce-30a5fe781bff, parentRunId=cdrun_8d78f57d-7151-4757-9c1f-c38a569aa8b4, winner=PATH_4_CONTENT_DESIGN"
+    }
+  ]
+}

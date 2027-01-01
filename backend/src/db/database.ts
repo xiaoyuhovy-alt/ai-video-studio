@@ -211,6 +211,88 @@ ensureColumn('shots', 'usable_end_sec', 'REAL');
 ensureColumn('shots', 'segments_json', 'TEXT');
 ensureColumn('shots', 'lighting_events_json', 'TEXT');
 ensureColumn('vision_cache', 'vision_provider', 'TEXT');
+ensureColumn('projects', 'default_distribution_goal_json', 'TEXT');
+
+// Distribution Goal Integration v1 (Option C): append-only immutable Content Direction runs & Content Plan single-source binding
+db.exec(`
+  CREATE TABLE IF NOT EXISTS content_direction_runs (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    parent_run_id TEXT,
+    idempotency_key TEXT,
+    request_payload_hash TEXT,
+    asset_set_hash TEXT NOT NULL,
+    upstream_snapshot_refs_json TEXT NOT NULL,
+    direction_input_snapshot_json TEXT NOT NULL,
+    distribution_goal_snapshot_json TEXT,
+    goal_fit_enabled INTEGER NOT NULL,
+    goal_source TEXT NOT NULL,
+    selector_version TEXT NOT NULL,
+    contract_schema_version TEXT NOT NULL,
+    goal_fit_contract_version TEXT NOT NULL,
+    stage1_model TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    prompt_hash TEXT NOT NULL,
+    model_params_json TEXT NOT NULL,
+    code_revision TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    winner_path TEXT NOT NULL,
+    all_audit_checks_passed INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    archived_at TEXT,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+    FOREIGN KEY (parent_run_id) REFERENCES content_direction_runs(id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_cd_runs_project_id ON content_direction_runs(project_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_cd_runs_project_idempotency
+    ON content_direction_runs(project_id, idempotency_key)
+    WHERE idempotency_key IS NOT NULL;
+
+  CREATE TRIGGER IF NOT EXISTS trg_cd_runs_immutable
+  BEFORE UPDATE ON content_direction_runs
+  WHEN
+    NEW.id IS NOT OLD.id OR
+    NEW.project_id IS NOT OLD.project_id OR
+    NEW.parent_run_id IS NOT OLD.parent_run_id OR
+    NEW.idempotency_key IS NOT OLD.idempotency_key OR
+    NEW.request_payload_hash IS NOT OLD.request_payload_hash OR
+    NEW.asset_set_hash IS NOT OLD.asset_set_hash OR
+    NEW.upstream_snapshot_refs_json IS NOT OLD.upstream_snapshot_refs_json OR
+    NEW.direction_input_snapshot_json IS NOT OLD.direction_input_snapshot_json OR
+    NEW.distribution_goal_snapshot_json IS NOT OLD.distribution_goal_snapshot_json OR
+    NEW.goal_fit_enabled IS NOT OLD.goal_fit_enabled OR
+    NEW.goal_source IS NOT OLD.goal_source OR
+    NEW.selector_version IS NOT OLD.selector_version OR
+    NEW.contract_schema_version IS NOT OLD.contract_schema_version OR
+    NEW.goal_fit_contract_version IS NOT OLD.goal_fit_contract_version OR
+    NEW.stage1_model IS NOT OLD.stage1_model OR
+    NEW.prompt_version IS NOT OLD.prompt_version OR
+    NEW.prompt_hash IS NOT OLD.prompt_hash OR
+    NEW.model_params_json IS NOT OLD.model_params_json OR
+    NEW.code_revision IS NOT OLD.code_revision OR
+    NEW.result_json IS NOT OLD.result_json OR
+    NEW.winner_path IS NOT OLD.winner_path OR
+    NEW.all_audit_checks_passed IS NOT OLD.all_audit_checks_passed OR
+    NEW.created_at IS NOT OLD.created_at
+  BEGIN
+    SELECT RAISE(ABORT, 'content_direction_runs decision fields are immutable (append-only)');
+  END;
+
+  CREATE TABLE IF NOT EXISTS content_plan_records (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL,
+    source_run_id TEXT NOT NULL,
+    plan_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+    FOREIGN KEY (source_run_id) REFERENCES content_direction_runs(id) ON DELETE RESTRICT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_content_plan_records_project_id ON content_plan_records(project_id);
+  CREATE INDEX IF NOT EXISTS idx_content_plan_records_source_run_id ON content_plan_records(source_run_id);
+`);
 
 function mapProjectRow(row: Record<string, unknown>): Project {
   return {
@@ -415,6 +497,23 @@ export function updateProject(
 }
 
 export function deleteProject(id: string): boolean {
+  // Remove content_plan_records first (ON DELETE RESTRICT on source_run_id),
+  // then delete content_direction_runs leaf-first so ON DELETE SET NULL on parent_run_id
+  // never triggers the append-only immutability trigger during explicit full-project deletion.
+  db.prepare('DELETE FROM content_plan_records WHERE project_id = ?').run(id);
+  while (true) {
+    const r = db
+      .prepare(
+        `DELETE FROM content_direction_runs
+         WHERE project_id = ?
+           AND id NOT IN (
+             SELECT parent_run_id FROM content_direction_runs
+             WHERE project_id = ? AND parent_run_id IS NOT NULL
+           )`
+      )
+      .run(id, id);
+    if (Number(r.changes) === 0) break;
+  }
   const result = db.prepare('DELETE FROM projects WHERE id = ?').run(id);
   return Number(result.changes) > 0;
 }
