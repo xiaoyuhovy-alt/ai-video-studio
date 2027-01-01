@@ -28,7 +28,8 @@
 
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
-| **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层；按小雨总暂停通知等待下一阶段（Distribution Goal 真实业务输入设计） |
+| **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
+| **Distribution Goal Integration v1** | `DESIGN COMPLETE / PENDING XIAOYU ARCHITECTURE APPROVAL` | 已完成现状调查、3 字段规范与缺失/未知处理、防隐式推断红线、方案 A/B/C 对比（推荐方案 C：每次决策不可变快照 + 可选项目级非自动生效草稿）、向后兼容迁移与 9 类验收测试矩阵（零代码改动、冻结层 diff = 0）。详见 [docs/distribution_goal_integration_v1/DESIGN_REPORT.md](./docs/distribution_goal_integration_v1/DESIGN_REPORT.md) | 停止等待小雨总架构审批，暂不写实现代码、不标记 `FROZEN` |
 
 ---
 
