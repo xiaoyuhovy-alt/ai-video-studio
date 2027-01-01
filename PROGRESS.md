@@ -1,6 +1,6 @@
 # AI Video Studio — 当前项目进度与模块冻结状态
 
-> 最后更新：2026-12-31
+> 最后更新：2027-01-01
 
 ## 一、已冻结基线（FROZEN — 零越权修改）
 
@@ -21,6 +21,7 @@
 | **Content Design v1.1** | `PASS / FROZEN 🔒` | 低价值素材主动设计真实可执行拍摄事件；A–J 10/10 护栏闭环（1:1 Hypothesis、禁预写结果/假身份/无来源数字/未来反馈） |
 | **Content Direction v1.2 + GoalFitEvaluator v1.0** | `PASS / FROZEN 🔒` | 依据 `tasks/2026-12-31-freeze-approved.md`（小雨总 2026-12-31 批准）正式封版：LLM 只评价、唯一程序 Selector 统一接管 Baseline 与 Goal-Fit、Case 3 边界 8/8、严格校验 7/7、旧版 5 案例迁移 5/5、A–Q 14/14、M/N/O 3/3、Integration 3/3、typecheck 0 errors；`partial_fit=keep` 留档 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。详见 [CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md](./docs/goal_fit_absorption_v1_0/CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md) |
 | **Content Plan / Handoff Contract v1** | `PASS / FROZEN 🔒` | 确定性决策解释与安全交接层（Path 4 严格停在 Capture Task、Path 5 严格 STOPPED、Guardrails A–F 6/6 PASS） |
+| **Distribution Goal Integration v1** | `PASS / FROZEN 🔒` | 依据 `tasks/2027-01-01-distribution-goal-freeze.md`（小雨总 2027-01-01 批准）正式封版：Option C 不可变追加式 `content_direction_runs` + UI-Only 项目草稿 + 单源 `content_plan_records` 绑定；后端 `T1–T18`（18/18）、`F1–F8`（8/8）、真实双进程 `E1–E5`（5/5）与前端真实浏览器 + 真实后端（0 Mock、`qwen-plus-2025-12-01` + SQLite）`E1–E5`（5/5）全通过，全仓 `typecheck` 0 errors、Vite `build` PASS、冻结核心层 diff = 0。详见 [DISTRIBUTION_GOAL_INTEGRATION_V1_FREEZE_PACKAGE.md](./docs/distribution_goal_integration_v1/DISTRIBUTION_GOAL_INTEGRATION_V1_FREEZE_PACKAGE.md) |
 
 ---
 
@@ -29,7 +30,6 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
-| **Distribution Goal Integration v1** | `FRONTEND PASS / PENDING FINAL FREEZE APPROVAL / NOT FROZEN` | 后端（`E1–E5` 5/5、`F1–F8` 8/8、`T1–T18` 18/18）与前端真实浏览器 + 真实后端（0 Mock、`qwen-plus-2025-12-01` + SQLite）E1–E5 全链路补证均已 PASS，全仓 `typecheck` 0 errors、Vite `build` PASS，后端与冻结核心层 diff = 0。详见 [FRONTEND_E2E_EVIDENCE_REPORT.md](./docs/distribution_goal_integration_v1/FRONTEND_E2E_EVIDENCE_REPORT.md) | 暂停等待小雨总单独批准最终 `FROZEN` |
 
 ---
 
@@ -43,6 +43,7 @@
 - `backend/src/copy/` — Viewer-Facing Copy v1.1
 - `backend/src/openfilm/` — OpenFilm Integration v1 & Visual Packaging v1-A.1
 - `backend/src/contentDirector/` — Content Director Intelligence / Synthesis / Content Design v1.1 / Content Direction / Content Plan v1 / Audience Value Validation v0
+- `backend/src/distributionGoal/` — Distribution Goal Integration v1（校验、不可变 Runs 仓储与服务）
 - `backend/src/render/` — Phase 3B Deterministic FFmpeg Compiler
 - `frontend/` — React 19 + Vite Web 工作台
 - `shared/` — 前后端共享 TypeScript 类型
