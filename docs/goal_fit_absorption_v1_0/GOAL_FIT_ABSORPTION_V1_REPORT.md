@@ -1,6 +1,7 @@
 # Goal-Fit Architecture Absorption v1.0 验收报告
 
-- **结论**：**ALL V1.2 & GOAL-FIT GATES PASS / PENDING FINAL REVIEW (NOT FROZEN — 待小雨总单独批准 FROZEN)**
+- **结论**：**PASS / FROZEN 🔒**（依据 `tasks/2026-12-31-freeze-approved.md`，小雨总 2026-12-31 正式批准）
+- **正式冻结归档包**：[CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md](./CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md)
 - **迁移与边界验证报告**：[CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md](./CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md)
 - **唯一正式 Winner 决策入口**：`backend/src/contentDirector/contentDirectionSelector.ts::runContentDirectionSelectionPoc`（已移除第二套旁路 Selector `selectDirectionWithOptionalGoalFit`）
 - **新增正式模块**：`backend/src/contentDirector/goalFitTypes.ts`、`backend/src/contentDirector/goalFitEvaluator.ts`

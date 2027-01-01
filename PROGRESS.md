@@ -19,7 +19,7 @@
 | **Opportunity Synthesis** | `POC VALIDATED 🔒` | 真涌现 vs 伪组合判别（Pet 真涌现 + 双负样本拒绝 + Carport 无 HC 拒绝） |
 | **Human Context Layer** | `ARCHITECTURE VALIDATED 🔒` | `L2_HUMAN_ATTESTED` 画面外真实事实注入（Carport 单变量 A/B 验证解锁 `multi_proof` 且拒绝超范围外推） |
 | **Content Design v1.1** | `PASS / FROZEN 🔒` | 低价值素材主动设计真实可执行拍摄事件；A–J 10/10 护栏闭环（1:1 Hypothesis、禁预写结果/假身份/无来源数字/未来反馈） |
-| **Content Direction / Winner Selection** | `PASS / FROZEN 🔒` | Path 1–5 多路径权衡（Case 1–5 全量 8/8 审计通过：Composite / HC+Composite / Content Design / Strong Atomic / ABORT 均无偏见） |
+| **Content Direction v1.2 + GoalFitEvaluator v1.0** | `PASS / FROZEN 🔒` | 依据 `tasks/2026-12-31-freeze-approved.md`（小雨总 2026-12-31 批准）正式封版：LLM 只评价、唯一程序 Selector 统一接管 Baseline 与 Goal-Fit、Case 3 边界 8/8、严格校验 7/7、旧版 5 案例迁移 5/5、A–Q 14/14、M/N/O 3/3、Integration 3/3、typecheck 0 errors；`partial_fit=keep` 留档 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。详见 [CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md](./docs/goal_fit_absorption_v1_0/CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md) |
 | **Content Plan / Handoff Contract v1** | `PASS / FROZEN 🔒` | 确定性决策解释与安全交接层（Path 4 严格停在 Capture Task、Path 5 严格 STOPPED、Guardrails A–F 6/6 PASS） |
 
 ---
@@ -28,8 +28,7 @@
 
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
-| **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，也不盲目并入 Winner 规则 |
-| **Content Direction v1.2 + GoalFitEvaluator v1.0** | `ALL GATES PASS / PENDING FINAL REVIEW (NOT FROZEN)` | 已按小雨总批准实施 Content Direction v1.2：LLM 只输出客观 `pathEvaluations`、唯一程序 Selector 统一接管 Baseline 与 Goal-Fit、严控 Case 3 `PATH_4` 6 条件、统一 `runnerUp` 为同规则下一可行候选、`normalizePathEvaluations` 严格校验（非法/非布尔/重复/缺失均抛错）；旧版 5 案例迁移 5/5 Winner 一致、Case 3 边界矩阵 8/8、严格校验 7/7、A–Q 14/14、M/N/O 3/3、Integration Tests 1–3 与全仓 `typecheck` 全过。`partial_fit=keep` 标注 `V1 SEMANTICS / PENDING REAL-WORLD VALIDATION`。详见 [CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md](./docs/goal_fit_absorption_v1_0/CONTENT_DIRECTION_V1_2_MIGRATION_REPORT.md) | 等待架构复审，由小雨总单独批准 `FROZEN` |
+| **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层；按小雨总暂停通知等待下一阶段（Distribution Goal 真实业务输入设计） |
 
 ---
 

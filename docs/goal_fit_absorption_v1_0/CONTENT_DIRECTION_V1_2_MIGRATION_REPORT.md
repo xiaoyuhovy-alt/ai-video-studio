@@ -1,7 +1,7 @@
 # Content Direction v1.2 Implementation & Migration Report
 
 - **审批依据**：`tasks/2026-12-31-content-direction-v1-2.md`（小雨总已批准升级方向）
-- **当前状态**：**`ALL V1.2 & GOAL-FIT GATES PASS / PENDING FINAL REVIEW (NOT FROZEN — 待小雨总单独批准 FROZEN)`**
+- **当前状态**：**`PASS / FROZEN 🔒`**（依据 `tasks/2026-12-31-freeze-approved.md`，小雨总 2026-12-31 正式批准；归档包见 [CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md](./CONTENT_DIRECTION_V1_2_FREEZE_PACKAGE.md)）
 - **变更范围**：仅限 `backend/src/contentDirector/contentDirectionSelector.ts` 与 `backend/src/contentDirector/contentDirectionTypes.ts`（`schemaVersion: 'content_direction_poc_v1_2'`）；其余无关冻结层 diff = `0`。
 
 ---
