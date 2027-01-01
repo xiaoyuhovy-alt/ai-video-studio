@@ -186,9 +186,43 @@ export function archiveContentDirectionRun(
   return getContentDirectionRun(projectId, runId);
 }
 
+export interface AssetVersionSnapshotItem {
+  assetId: string;
+  contentHash: string | null;
+  updatedAt: string;
+}
+
+/**
+ * Captures the ordered (assetId, contentHash, updatedAt) snapshot directly from SQLite
+ * at the start of analysis. Uses COALESCE(updated_at, analyzed_at, created_at) so
+ * existing rows without explicit updated_at remain backward-compatible.
+ */
+export function captureProjectAssetSnapshot(projectId: string): AssetVersionSnapshotItem[] {
+  const rows = db
+    .prepare(
+      `SELECT id, content_hash, COALESCE(updated_at, analyzed_at, created_at) AS effective_updated_at
+       FROM assets
+       WHERE project_id = ?
+       ORDER BY id ASC`
+    )
+    .all(projectId) as Record<string, unknown>[];
+  return rows.map((r) => ({
+    assetId: String(r.id),
+    contentHash: r.content_hash ? String(r.content_hash) : null,
+    updatedAt: String(r.effective_updated_at ?? ''),
+  }));
+}
+
 export function countContentPlansByRun(runId: string): number {
   const row = db
     .prepare('SELECT COUNT(*) AS cnt FROM content_plan_records WHERE source_run_id = ?')
+    .get(runId) as Record<string, unknown> | undefined;
+  return Number(row?.cnt ?? 0);
+}
+
+export function countChildRuns(runId: string): number {
+  const row = db
+    .prepare('SELECT COUNT(*) AS cnt FROM content_direction_runs WHERE parent_run_id = ?')
     .get(runId) as Record<string, unknown> | undefined;
   return Number(row?.cnt ?? 0);
 }
@@ -204,6 +238,13 @@ export function hardDeleteContentDirectionRun(
       409,
       'RUN_REFERENCED_BY_CONTENT_PLAN',
       `Cannot hard-delete run ${runId} because it is referenced by one or more Content Plans (use archive instead)`
+    );
+  }
+  if (countChildRuns(runId) > 0) {
+    throw new DistributionGoalHttpError(
+      409,
+      'RUN_HAS_CHILD_RUNS',
+      `Cannot hard-delete run ${runId} because it is referenced as parentRunId by one or more child runs (use archive instead)`
     );
   }
   const res = db

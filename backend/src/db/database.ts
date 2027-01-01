@@ -211,6 +211,7 @@ ensureColumn('shots', 'usable_end_sec', 'REAL');
 ensureColumn('shots', 'segments_json', 'TEXT');
 ensureColumn('shots', 'lighting_events_json', 'TEXT');
 ensureColumn('vision_cache', 'vision_provider', 'TEXT');
+ensureColumn('assets', 'updated_at', 'TEXT');
 ensureColumn('projects', 'default_distribution_goal_json', 'TEXT');
 
 // Distribution Goal Integration v1 (Option C): append-only immutable Content Direction runs & Content Plan single-source binding
@@ -241,8 +242,9 @@ db.exec(`
     status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT NOT NULL,
     archived_at TEXT,
+    UNIQUE (project_id, id),
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-    FOREIGN KEY (parent_run_id) REFERENCES content_direction_runs(id) ON DELETE SET NULL
+    FOREIGN KEY (parent_run_id) REFERENCES content_direction_runs(id) ON DELETE RESTRICT
   );
 
   CREATE INDEX IF NOT EXISTS idx_cd_runs_project_id ON content_direction_runs(project_id);
@@ -287,7 +289,7 @@ db.exec(`
     plan_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
-    FOREIGN KEY (source_run_id) REFERENCES content_direction_runs(id) ON DELETE RESTRICT
+    FOREIGN KEY (project_id, source_run_id) REFERENCES content_direction_runs(project_id, id) ON DELETE RESTRICT
   );
 
   CREATE INDEX IF NOT EXISTS idx_content_plan_records_project_id ON content_plan_records(project_id);

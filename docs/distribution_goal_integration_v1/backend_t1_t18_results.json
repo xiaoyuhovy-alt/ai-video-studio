@@ -80,7 +80,7 @@
       "id": "T13",
       "name": "Run snapshot completeness (asset/input/selector/contract/model/prompt/code)",
       "passed": true,
-      "detail": "selector=content_direction_selector_v1_2, schema=content_direction_poc_v1_2, model=pre_evaluated_deterministic, codeRev=74cfcd2+dg-v1-backend"
+      "detail": "selector=content_direction_selector_v1_2, schema=content_direction_poc_v1_2, model=pre_evaluated_deterministic, codeRev=unavailable:no_git_commit_env_or_repo"
     },
     {
       "id": "T14",
@@ -104,13 +104,13 @@
       "id": "T17",
       "name": "Content Plan single-source Run 1 binding unaffected by Run 2 or draft",
       "passed": true,
-      "detail": "sourceRunId=cdrun_8d78f57d-7151-4757-9c1f-c38a569aa8b4, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goal={\"targetAudienceStage\":\"existing_prospect\",\"primaryObjective\":\"trust_building\",\"desiredViewerAction\":\"inquiry\"}"
+      "detail": "sourceRunId=cdrun_980bacab-a145-41ad-a44e-a004be212cec, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goal={\"targetAudienceStage\":\"existing_prospect\",\"primaryObjective\":\"trust_building\",\"desiredViewerAction\":\"inquiry\"}"
     },
     {
       "id": "T18",
       "name": "Correction creates new Run with parentRunId lineage",
       "passed": true,
-      "detail": "newRunId=cdrun_6db9d1e8-0481-4f73-8cce-30a5fe781bff, parentRunId=cdrun_8d78f57d-7151-4757-9c1f-c38a569aa8b4, winner=PATH_4_CONTENT_DESIGN"
+      "detail": "newRunId=cdrun_6551188e-342e-4a72-ab8b-265d3fadf257, parentRunId=cdrun_980bacab-a145-41ad-a44e-a004be212cec, winner=PATH_4_CONTENT_DESIGN"
     }
   ]
 }

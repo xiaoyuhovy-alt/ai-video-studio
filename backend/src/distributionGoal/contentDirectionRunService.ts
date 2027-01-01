@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
-import { getProject, listAssets } from '../db/database.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getActiveOpenAIConfig } from '../ai/openaiClient.js';
+import { getProject } from '../db/database.js';
 import { runContentDirectionSelectionPoc } from '../contentDirector/contentDirectionSelector.js';
 import type {
   ContentDirectionPocInput,
@@ -12,6 +16,7 @@ import type { DistributionGoalV0 } from '../contentDirector/goalFitTypes.js';
 import type { InputSourceKind } from '../contentDirector/types.js';
 import {
   archiveContentDirectionRun,
+  captureProjectAssetSnapshot,
   findRunByIdempotencyKey,
   getContentDirectionRun,
   getContentPlanRecord,
@@ -21,6 +26,7 @@ import {
   insertContentPlanRecord,
   listContentDirectionRuns,
   setProjectDistributionGoalDraft,
+  type AssetVersionSnapshotItem,
   type ContentDirectionRunRecord,
   type ContentPlanRecord,
 } from './contentDirectionRunRepo.js';
@@ -33,19 +39,90 @@ import {
 export const SELECTOR_VERSION = 'content_direction_selector_v1_2';
 export const GOAL_FIT_CONTRACT_VERSION = 'goal_fit_result_v1';
 export const STAGE1_PROMPT_VERSION = 'content_direction_stage1_v1_2';
-export const DEFAULT_CODE_REVISION = process.env.GIT_COMMIT_SHA || '74cfcd2+dg-v1-backend';
 
 function sha256(text: string): string {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-function computeAssetSetHash(projectId: string): string {
-  const assets = listAssets(projectId)
-    .slice()
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((a) => `${a.id}:${a.contentHash ?? 'nohash'}:${a.createdAt}`);
-  return sha256(assets.join('|'));
+/**
+ * Resolves the real runtime code revision without fabricating a fake commit string.
+ * Priority: GIT_COMMIT_SHA / COMMIT_SHA env -> local .git/HEAD -> explicit 'unavailable:...' marker.
+ */
+export function resolveActualCodeRevision(): string {
+  const envRev = (process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || '').trim();
+  if (envRev) return envRev;
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const gitHeadPath = path.resolve(here, '../../../.git/HEAD');
+    if (fs.existsSync(gitHeadPath)) {
+      const head = fs.readFileSync(gitHeadPath, 'utf8').trim();
+      if (head.startsWith('ref:')) {
+        const refRel = head.slice(4).trim();
+        const refPath = path.resolve(here, '../../../.git', refRel);
+        if (fs.existsSync(refPath)) {
+          return fs.readFileSync(refPath, 'utf8').trim();
+        }
+      } else if (head) {
+        return head;
+      }
+    }
+  } catch {
+    // Fall through to explicit unavailable marker
+  }
+  return 'unavailable:no_git_commit_env_or_repo';
 }
+
+/**
+ * Extracts the actual Stage 1 prompt content and LLM call parameters directly from
+ * frozen contentDirectionSelector.ts so promptHash and modelParams reflect real execution
+ * without modifying the frozen selector file.
+ */
+export function inspectActualStage1ExecutionMetadata(): {
+  promptHash: string;
+  temperature: number | null;
+  maxTokens: number | null;
+  configuredDirectorModel: string;
+} {
+  const cfg = getActiveOpenAIConfig();
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const selectorPath = path.resolve(here, '../contentDirector/contentDirectionSelector.ts');
+    const src = fs.readFileSync(selectorPath, 'utf8');
+    const promptMatch = /const systemPrompt = \[([\s\S]*?)\]\.join\('\\n'\);/.exec(src);
+    const promptHash = promptMatch
+      ? sha256(promptMatch[1])
+      : 'unavailable:prompt_block_not_found';
+    const tempMatch = /callOpenAIChatCompletion\(\{[\s\S]*?temperature:\s*([0-9.]+)/.exec(src);
+    const maxTokMatch = /callOpenAIChatCompletion\(\{[\s\S]*?maxTokens:\s*(\d+)/.exec(src);
+    return {
+      promptHash,
+      temperature: tempMatch ? Number(tempMatch[1]) : null,
+      maxTokens: maxTokMatch ? Number(maxTokMatch[1]) : null,
+      configuredDirectorModel: cfg.directorModel,
+    };
+  } catch {
+    return {
+      promptHash: 'unavailable:selector_source_unreadable',
+      temperature: null,
+      maxTokens: null,
+      configuredDirectorModel: cfg.directorModel,
+    };
+  }
+}
+
+export function computeAssetSetHashFromSnapshot(snapshot: AssetVersionSnapshotItem[]): string {
+  const lines = snapshot
+    .slice()
+    .sort((a, b) => a.assetId.localeCompare(b.assetId))
+    .map((a) => `${a.assetId}:${a.contentHash ?? 'nohash'}:${a.updatedAt}`);
+  return sha256(lines.join('|'));
+}
+
+// In-process single-flight coordinator eliminating concurrent Idempotency-Key race conditions
+const inFlightIdempotentRuns = new Map<
+  string,
+  { requestPayloadHash: string; promise: Promise<ContentDirectionRunRecord> }
+>();
 
 export interface CreateContentDirectionRunRequest {
   projectId: string;
@@ -65,6 +142,8 @@ export interface CreateContentDirectionRunRequest {
   goalFitEnabled?: unknown;
   /** Deliberately ignored if client attempts to spoof goalSource */
   goalSource?: unknown;
+  /** Optional async hook executed between snapshot capture and persistence (for deterministic mid-flight testing) */
+  onBeforeExecuteForTest?: () => Promise<void>;
 }
 
 export interface CreateContentDirectionRunResponse {
@@ -141,10 +220,15 @@ export async function createContentDirectionRun(
       ? req.idempotencyKey.trim()
       : null;
 
+  const normalizedSourceKind: InputSourceKind = req.sourceKind ?? 'real_frozen';
+  const normalizedSyntheticNote: string | null = req.syntheticNote ?? null;
+
   const payloadForHash = {
     projectId: req.projectId,
     caseId: req.caseId ?? null,
     domainLabel: req.domainLabel ?? project.name,
+    sourceKind: normalizedSourceKind,
+    syntheticNote: normalizedSyntheticNote,
     existingFactsSummary: req.existingFactsSummary ?? [],
     humanContext: req.humanContext ?? [],
     candidatesByPath: req.candidatesByPath,
@@ -155,8 +239,11 @@ export async function createContentDirectionRun(
     goalFitEnabled: resolved.goalFitEnabled,
   };
   const requestPayloadHash = sha256(JSON.stringify(payloadForHash));
+  const flightKey = normalizedIdempotencyKey
+    ? `${req.projectId}::${normalizedIdempotencyKey}`
+    : null;
 
-  if (normalizedIdempotencyKey) {
+  if (normalizedIdempotencyKey && flightKey) {
     const existing = findRunByIdempotencyKey(req.projectId, normalizedIdempotencyKey);
     if (existing) {
       if (existing.requestPayloadHash === requestPayloadHash) {
@@ -168,59 +255,125 @@ export async function createContentDirectionRun(
         `Idempotency key "${normalizedIdempotencyKey}" already used with a different request payload`
       );
     }
+
+    const inFlight = inFlightIdempotentRuns.get(flightKey);
+    if (inFlight) {
+      if (inFlight.requestPayloadHash === requestPayloadHash) {
+        const sharedRun = await inFlight.promise;
+        return { run: sharedRun, idempotentReplay: true };
+      }
+      throw new DistributionGoalHttpError(
+        409,
+        'IDEMPOTENCY_KEY_CONFLICT',
+        `Concurrent idempotency key "${normalizedIdempotencyKey}" conflict with a different request payload`
+      );
+    }
   }
 
-  const runId = `cdrun_${crypto.randomUUID()}`;
-  const directionInput: ContentDirectionPocInput = {
-    caseId: req.caseId ?? runId,
-    domainLabel: req.domainLabel ?? project.name,
-    sourceKind: req.sourceKind ?? 'real_frozen',
-    syntheticNote: req.syntheticNote ?? null,
-    existingFactsSummary: Array.isArray(req.existingFactsSummary) ? req.existingFactsSummary : [],
-    humanContext: Array.isArray(req.humanContext) ? req.humanContext : [],
-    candidatesByPath: req.candidatesByPath,
-    preEvaluatedPaths: req.preEvaluatedPaths ?? null,
-    distributionGoal: resolved.distributionGoal,
-    goalFitEnabled: resolved.goalFitEnabled,
+  // Capture asset version snapshot ONCE at analysis start (assetId + contentHash + updatedAt)
+  const capturedAssetSnapshot = captureProjectAssetSnapshot(req.projectId);
+  const capturedAssetSetHash = computeAssetSetHashFromSnapshot(capturedAssetSnapshot);
+
+  const executeAndPersist = async (): Promise<ContentDirectionRunRecord> => {
+    if (req.onBeforeExecuteForTest) {
+      await req.onBeforeExecuteForTest();
+    }
+
+    const runId = `cdrun_${crypto.randomUUID()}`;
+    const directionInput: ContentDirectionPocInput = {
+      caseId: req.caseId ?? runId,
+      domainLabel: req.domainLabel ?? project.name,
+      sourceKind: normalizedSourceKind,
+      syntheticNote: normalizedSyntheticNote,
+      existingFactsSummary: Array.isArray(req.existingFactsSummary) ? req.existingFactsSummary : [],
+      humanContext: Array.isArray(req.humanContext) ? req.humanContext : [],
+      candidatesByPath: req.candidatesByPath,
+      preEvaluatedPaths: req.preEvaluatedPaths ?? null,
+      distributionGoal: resolved.distributionGoal,
+      goalFitEnabled: resolved.goalFitEnabled,
+    };
+
+    // Delegate strictly to frozen Content Direction v1.2 single formal entry point
+    const result = await runContentDirectionSelectionPoc(directionInput);
+
+    const isPreEvaluated =
+      Array.isArray(directionInput.preEvaluatedPaths) &&
+      directionInput.preEvaluatedPaths.length > 0;
+    const stage1Meta = inspectActualStage1ExecutionMetadata();
+    const codeRevision = resolveActualCodeRevision();
+
+    const record: ContentDirectionRunRecord = {
+      runId,
+      projectId: req.projectId,
+      parentRunId: req.parentRunId ?? null,
+      idempotencyKey: normalizedIdempotencyKey,
+      requestPayloadHash,
+      assetSetHash: capturedAssetSetHash,
+      upstreamSnapshotRefs: {
+        ...(req.upstreamSnapshotRefs ?? {}),
+        assetSnapshotCount: String(capturedAssetSnapshot.length),
+      },
+      directionInputSnapshot: directionInput,
+      distributionGoalSnapshot: resolved.distributionGoal,
+      goalFitEnabled: resolved.goalFitEnabled,
+      goalSource: resolved.goalSource,
+      selectorVersion: SELECTOR_VERSION,
+      contractSchemaVersion: result.schemaVersion,
+      goalFitContractVersion: GOAL_FIT_CONTRACT_VERSION,
+      stage1Model: result.model,
+      promptVersion: isPreEvaluated ? 'n/a' : STAGE1_PROMPT_VERSION,
+      promptHash: isPreEvaluated ? 'n/a' : stage1Meta.promptHash,
+      modelParams: isPreEvaluated
+        ? { executionMode: 'pre_evaluated_deterministic' }
+        : {
+            configuredDirectorModel: stage1Meta.configuredDirectorModel,
+            temperature: stage1Meta.temperature,
+            maxTokens: stage1Meta.maxTokens,
+          },
+      codeRevision,
+      result,
+      winnerPath: result.winnerSelection.winnerPath,
+      allAuditChecksPassed: result.allAuditChecksPassed,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+      archivedAt: null,
+    };
+
+    try {
+      insertContentDirectionRun(record);
+      return record;
+    } catch (err) {
+      // Cross-process race fallback: handle SQLite UNIQUE constraint on (project_id, idempotency_key)
+      if (normalizedIdempotencyKey && /UNIQUE constraint failed/i.test(String(err))) {
+        const raced = findRunByIdempotencyKey(req.projectId, normalizedIdempotencyKey);
+        if (raced) {
+          if (raced.requestPayloadHash === requestPayloadHash) {
+            return raced;
+          }
+          throw new DistributionGoalHttpError(
+            409,
+            'IDEMPOTENCY_KEY_CONFLICT',
+            `Idempotency key "${normalizedIdempotencyKey}" already committed with a different request payload`
+          );
+        }
+      }
+      throw err;
+    }
   };
 
-  // Delegate strictly to frozen Content Direction v1.2 single formal entry point
-  const result = await runContentDirectionSelectionPoc(directionInput);
+  if (flightKey) {
+    const promise = executeAndPersist();
+    inFlightIdempotentRuns.set(flightKey, { requestPayloadHash, promise });
+    try {
+      const run = await promise;
+      return { run, idempotentReplay: false };
+    } finally {
+      inFlightIdempotentRuns.delete(flightKey);
+    }
+  }
 
-  const isPreEvaluated =
-    Array.isArray(directionInput.preEvaluatedPaths) &&
-    directionInput.preEvaluatedPaths.length > 0;
-
-  const record: ContentDirectionRunRecord = {
-    runId,
-    projectId: req.projectId,
-    parentRunId: req.parentRunId ?? null,
-    idempotencyKey: normalizedIdempotencyKey,
-    requestPayloadHash,
-    assetSetHash: computeAssetSetHash(req.projectId),
-    upstreamSnapshotRefs: req.upstreamSnapshotRefs ?? {},
-    directionInputSnapshot: directionInput,
-    distributionGoalSnapshot: resolved.distributionGoal,
-    goalFitEnabled: resolved.goalFitEnabled,
-    goalSource: resolved.goalSource,
-    selectorVersion: SELECTOR_VERSION,
-    contractSchemaVersion: result.schemaVersion,
-    goalFitContractVersion: GOAL_FIT_CONTRACT_VERSION,
-    stage1Model: result.model,
-    promptVersion: isPreEvaluated ? 'n/a' : STAGE1_PROMPT_VERSION,
-    promptHash: isPreEvaluated ? 'n/a' : sha256(STAGE1_PROMPT_VERSION),
-    modelParams: isPreEvaluated ? {} : { temperature: 0.15, maxTokens: 4200 },
-    codeRevision: DEFAULT_CODE_REVISION,
-    result,
-    winnerPath: result.winnerSelection.winnerPath,
-    allAuditChecksPassed: result.allAuditChecksPassed,
-    status: 'active',
-    createdAt: new Date().toISOString(),
-    archivedAt: null,
-  };
-
-  insertContentDirectionRun(record);
-  return { run: record, idempotentReplay: false };
+  const run = await executeAndPersist();
+  return { run, idempotentReplay: false };
 }
 
 export function getRunForProject(

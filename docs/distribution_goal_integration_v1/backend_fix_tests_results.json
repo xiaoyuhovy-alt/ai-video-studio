@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "distribution_goal_backend_fix_tests_v1",
+  "status": "ALL_FIX_TESTS_PASS / PAUSED_FOR_REVIEW (NOT FROZEN)",
+  "passedCount": "8/8",
+  "allPassed": true,
+  "results": [
+    {
+      "id": "F1",
+      "name": "Concurrent identical Idempotency-Key returns single Run (0 duplicate exec)",
+      "passed": true,
+      "detail": "execCount=1, distinctRunIds=1, replays=4/5"
+    },
+    {
+      "id": "F2",
+      "name": "Concurrent different payloads sharing Idempotency-Key -> 409 conflict",
+      "passed": true,
+      "detail": "r1=fulfilled, r2=IDEMPOTENCY_KEY_CONFLICT"
+    },
+    {
+      "id": "F3",
+      "name": "sourceKind & syntheticNote included in requestPayloadHash (409 on diff)",
+      "passed": true,
+      "detail": "sourceKind=201/409, syntheticNote=201/409"
+    },
+    {
+      "id": "F4",
+      "name": "Hard delete of parent Run with child Run rejected (409 RUN_HAS_CHILD_RUNS)",
+      "passed": true,
+      "detail": "deleteStatus=409/RUN_HAS_CHILD_RUNS, childParentPreserved=true"
+    },
+    {
+      "id": "F5",
+      "name": "Asset version snapshot (assetId+contentHash+updatedAt) frozen at start despite mid-flight update",
+      "passed": true,
+      "detail": "hashV1!==hashV2=true, runMatchesStartSnapshot=true"
+    },
+    {
+      "id": "F6",
+      "name": "promptHash computed from actual systemPrompt content (not version string)",
+      "passed": true,
+      "detail": "matchesActualPrompt=true, notVersionHash=true"
+    },
+    {
+      "id": "F7",
+      "name": "codeRevision reflects real env/git or explicit unavailable (0 fabricated fallback)",
+      "passed": true,
+      "detail": "withEnv=abc1234realcommit, withoutEnv=unavailable:no_git_commit_env_or_repo"
+    },
+    {
+      "id": "F8",
+      "name": "modelParams matches real OpenAI config & selector Stage 1 call parameters",
+      "passed": true,
+      "detail": "model=qwen-plus-2025-12-01, temp=0.15, maxTokens=4200"
+    }
+  ]
+}

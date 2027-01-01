@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
-| **Distribution Goal Integration v1** | `BACKEND IMPLEMENTED & T1–T18 PASS / PAUSED FOR REVIEW (NOT FROZEN)` | 已按方案 C 完整 Contract 完成后端 API、SQLite 增量迁移（`projects.default_distribution_goal_json`、`content_direction_runs` + 不可变触发器、`content_plan_records` 单一来源绑定）与 `T1–T18`（18/18 PASS）、v1.2/A–Q 零回归、全仓 `typecheck` 0 errors；冻结层 diff = 0，未改动前端。详见 [BACKEND_ACCEPTANCE_REPORT.md](./docs/distribution_goal_integration_v1/BACKEND_ACCEPTANCE_REPORT.md) | 后端验收后暂停，等待评审；前端开发与 `FROZEN` 另行审批 |
+| **Distribution Goal Integration v1** | `BACKEND FIX COMPLETE (T1–T18 + F1–F8 PASS) / PAUSED FOR REVIEW (NOT FROZEN)` | 已完成 GPT 评审 4 项定点修复（P0 单飞并发幂等+`sourceKind`/`syntheticNote` 哈希、P0 父 Run 有子 Run 拒删 `409 RUN_HAS_CHILD_RUNS` + 同项目复合外键、P1 素材 `updatedAt` 初始冻结快照、P1 真实 Prompt Hash / Code Revision / Model Params）；`F1–F8`（8/8）、`T1–T18`（18/18）、v1.2/A–Q 零回归与全仓 `typecheck` 全部 PASS，冻结核心层 diff = 0，未改动前端。详见 [BACKEND_FIX_REPORT.md](./docs/distribution_goal_integration_v1/BACKEND_FIX_REPORT.md) | 停止等待复审；前端开发与最终 `FROZEN` 由小雨总单独批准 |
 
 ---
 

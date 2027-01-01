@@ -64,6 +64,11 @@ contentDirectionRunsRouter.post('/projects/:projectId/content-direction/runs', a
       projectId: req.params.projectId,
       caseId: typeof body.caseId === 'string' ? body.caseId : undefined,
       domainLabel: typeof body.domainLabel === 'string' ? body.domainLabel : undefined,
+      sourceKind:
+        body.sourceKind === 'real_frozen' || body.sourceKind === 'synthetic'
+          ? body.sourceKind
+          : undefined,
+      syntheticNote: typeof body.syntheticNote === 'string' ? body.syntheticNote : null,
       existingFactsSummary: Array.isArray(body.existingFactsSummary)
         ? (body.existingFactsSummary as string[])
         : [],
