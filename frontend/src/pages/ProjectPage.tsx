@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Download, Settings, Loader2, Bug } from 'lucide-react';
+import { ArrowLeft, Download, Settings, Loader2, Bug, Target } from 'lucide-react';
 import { api } from '../api/client';
 import { AssetPanel } from '../components/AssetPanel';
 import { VideoPreview } from '../components/VideoPreview';
 import { DirectorPanel } from '../components/DirectorPanel';
 import { Timeline } from '../components/Timeline';
 import { ExportPanel } from '../components/ExportPanel';
+import { DistributionGoalDrawer } from '../components/DistributionGoalDrawer';
 import type { Asset, EditPlan, Project, ProjectPurpose, ProjectVibe, SelectedShot } from '@shared/types';
 
 interface ProjectPageProps {
@@ -23,6 +24,7 @@ export function ProjectPage({ projectId, onBack, onOpenSettings, onOpenDebug }: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [goalDrawerOpen, setGoalDrawerOpen] = useState(false);
   const [analyzingAll, setAnalyzingAll] = useState(false);
   const [generatingPlans, setGeneratingPlans] = useState(false);
   const [directorError, setDirectorError] = useState<string | null>(null);
@@ -202,6 +204,15 @@ export function ProjectPage({ projectId, onBack, onOpenSettings, onOpenDebug }: 
           )}
           <button
             type="button"
+            onClick={() => setGoalDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 px-3 py-1.5 text-xs font-medium text-indigo-300 transition-colors"
+            title="发布目标与不可变决策快照 (Distribution Goal v1)"
+          >
+            <Target className="h-3.5 w-3.5" />
+            发布目标
+          </button>
+          <button
+            type="button"
             onClick={onOpenSettings}
             className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
             title="AI 与渲染设置"
@@ -270,6 +281,13 @@ export function ProjectPage({ projectId, onBack, onOpenSettings, onOpenDebug }: 
         activePlan={activePlan}
         onPlansUpdated={(updated) => setPlans(updated)}
         onClose={() => setExportOpen(false)}
+      />
+
+      <DistributionGoalDrawer
+        open={goalDrawerOpen}
+        project={project}
+        assets={assets}
+        onClose={() => setGoalDrawerOpen(false)}
       />
     </div>
   );

@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
-| **Distribution Goal Integration v1** | `BACKEND PASS / PAUSED FOR FRONTEND APPROVAL (NOT FROZEN)` | 已完成全部 P0 跨进程补证（真实双 OS 进程并发幂等 `E1/E2`、旧库删除保护 `E3`、跨进程子建父删竞态 `E4`、完整 `system+user` Prompt Hash 与真实配置 `E5`：5/5 PASS）、`F1–F8`（8/8）、`T1–T18`（18/18）、v1.2/A–Q 零回归与全仓 `typecheck` 0 errors；冻结核心层 diff = 0，未改动前端。详见 [BACKEND_P0_EVIDENCE_REPORT.md](./docs/distribution_goal_integration_v1/BACKEND_P0_EVIDENCE_REPORT.md) | 后端验收通过并暂停，等待小雨总单独决定是否批准前端开发（最终 `FROZEN` 另行批准） |
+| **Distribution Goal Integration v1** | `BACKEND + FRONTEND COMPLETE / PENDING FINAL REVIEW (NOT FROZEN)` | 后端（`E1–E5` 5/5、`F1–F8` 8/8、`T1–T18` 18/18）与前端（[DistributionGoalDrawer.tsx](./frontend/src/components/DistributionGoalDrawer.tsx) + [distributionGoalApi.ts](./frontend/src/api/distributionGoalApi.ts)，严格落实方案 C 3 模式表单/草稿隔离/不可变快照列表/单一来源 Content Plan 绑定）均已完成，全仓 `typecheck` 0 errors、Vite `build` PASS，冻结核心层 diff = 0。详见 [BACKEND_P0_EVIDENCE_REPORT.md](./docs/distribution_goal_integration_v1/BACKEND_P0_EVIDENCE_REPORT.md) 与 [FRONTEND_ACCEPTANCE_REPORT.md](./docs/distribution_goal_integration_v1/FRONTEND_ACCEPTANCE_REPORT.md) | 等待最终复审；`FROZEN` 由小雨总另行批准 |
 
 ---
 
