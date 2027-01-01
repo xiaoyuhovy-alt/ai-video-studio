@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "distribution_goal_backend_p0_evidence_v1",
+  "status": "BACKEND PASS / PAUSED FOR FRONTEND APPROVAL (NOT FROZEN)",
+  "passedCount": "5/5",
+  "allPassed": true,
+  "results": [
+    {
+      "id": "E1",
+      "name": "2-Process Concurrent Same Idempotency-Key + Same Payload",
+      "concurrencyMode": "2 separate OS Node processes (pid=10420, pid=20600) sharing WAL SQLite",
+      "expected": "1 DB row, identical runId, one 201 + one 200 replay",
+      "actual": "dbRows=1, runIds=[cdrun_381e47fe-80e0-48fb-a349-d51c254bc66a, cdrun_381e47fe-80e0-48fb-a349-d51c254bc66a], statuses=[200, 201]",
+      "passed": true
+    },
+    {
+      "id": "E2",
+      "name": "2-Process Concurrent Same Idempotency-Key + Different Payload",
+      "concurrencyMode": "2 separate OS Node processes (pid=24044, pid=26996) sharing WAL SQLite",
+      "expected": "1 DB row, one 201 + one 409 IDEMPOTENCY_KEY_CONFLICT (never 500)",
+      "actual": "dbRows=1, w1=409/IDEMPOTENCY_KEY_CONFLICT, w2=201/OK",
+      "passed": true
+    },
+    {
+      "id": "E3",
+      "name": "Legacy DB (ON DELETE SET NULL) Parent Run Delete Protection",
+      "concurrencyMode": "Legacy 505a561 SQLite schema + transactional BEGIN IMMEDIATE guard",
+      "expected": "409 RUN_HAS_CHILD_RUNS and child parent_run_id preserved (not nulled)",
+      "actual": "status=409/RUN_HAS_CHILD_RUNS, childParentPreserved=true",
+      "passed": true
+    },
+    {
+      "id": "E4",
+      "name": "2-Process Concurrent Child-Create vs Parent-Delete on Legacy DB",
+      "concurrencyMode": "2 separate OS Node processes (pid=17516, pid=3228) serialized by BEGIN IMMEDIATE",
+      "expected": "Zero orphan/nulled lineage: either (child=201 & del=409) OR (del=200 & child=400)",
+      "actual": "child=201/OK, del=409/RUN_HAS_CHILD_RUNS, parentExists=true, orphans=0",
+      "passed": true
+    },
+    {
+      "id": "E5",
+      "name": "Full Prompt Hash (system + dynamic userPayload) + Real modelParams + Honest codeRevision",
+      "concurrencyMode": "Deterministic traceability verification against frozen contentDirectionSelector.ts",
+      "expected": "hashA === sha256(system+userA), hashA !== hashB, modelParams === real config, no fake commit",
+      "actual": "exactFullMatch=true, dynamicDiff=true, model=qwen-plus-2025-12-01, temp=0.15, maxTokens=4200, rev=unavailable:no_git_commit_env_or_repo",
+      "passed": true
+    }
+  ]
+}

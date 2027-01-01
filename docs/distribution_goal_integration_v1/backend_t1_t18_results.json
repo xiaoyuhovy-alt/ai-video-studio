@@ -104,13 +104,13 @@
       "id": "T17",
       "name": "Content Plan single-source Run 1 binding unaffected by Run 2 or draft",
       "passed": true,
-      "detail": "sourceRunId=cdrun_980bacab-a145-41ad-a44e-a004be212cec, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goal={\"targetAudienceStage\":\"existing_prospect\",\"primaryObjective\":\"trust_building\",\"desiredViewerAction\":\"inquiry\"}"
+      "detail": "sourceRunId=cdrun_40bd519b-36ba-4a7f-aacb-d5e3a01b370c, winner=PATH_3_HUMAN_CONTEXT_COMPOSITE, goal={\"targetAudienceStage\":\"existing_prospect\",\"primaryObjective\":\"trust_building\",\"desiredViewerAction\":\"inquiry\"}"
     },
     {
       "id": "T18",
       "name": "Correction creates new Run with parentRunId lineage",
       "passed": true,
-      "detail": "newRunId=cdrun_6551188e-342e-4a72-ab8b-265d3fadf257, parentRunId=cdrun_980bacab-a145-41ad-a44e-a004be212cec, winner=PATH_4_CONTENT_DESIGN"
+      "detail": "newRunId=cdrun_f26e1aa8-7ab8-44c9-b73e-78e6734d4e7c, parentRunId=cdrun_40bd519b-36ba-4a7f-aacb-d5e3a01b370c, winner=PATH_4_CONTENT_DESIGN"
     }
   ]
 }

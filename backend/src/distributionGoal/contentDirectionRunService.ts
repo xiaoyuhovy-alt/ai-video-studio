@@ -73,11 +73,11 @@ export function resolveActualCodeRevision(): string {
 }
 
 /**
- * Extracts the actual Stage 1 prompt content and LLM call parameters directly from
- * frozen contentDirectionSelector.ts so promptHash and modelParams reflect real execution
- * without modifying the frozen selector file.
+ * Extracts the actual Stage 1 systemPrompt text and LLM call parameters directly from
+ * frozen contentDirectionSelector.ts without modifying the frozen selector file.
  */
 export function inspectActualStage1ExecutionMetadata(): {
+  systemPromptText: string | null;
   promptHash: string;
   temperature: number | null;
   maxTokens: number | null;
@@ -89,12 +89,23 @@ export function inspectActualStage1ExecutionMetadata(): {
     const selectorPath = path.resolve(here, '../contentDirector/contentDirectionSelector.ts');
     const src = fs.readFileSync(selectorPath, 'utf8');
     const promptMatch = /const systemPrompt = \[([\s\S]*?)\]\.join\('\\n'\);/.exec(src);
+    let systemPromptText: string | null = null;
+    if (promptMatch) {
+      const lines: string[] = [];
+      const lineRe = /'((?:\\.|[^'\\])*)'/g;
+      let m: RegExpExecArray | null;
+      while ((m = lineRe.exec(promptMatch[1])) !== null) {
+        lines.push(m[1].replace(/\\'/g, "'").replace(/\\n/g, '\n'));
+      }
+      systemPromptText = lines.join('\n');
+    }
     const promptHash = promptMatch
       ? sha256(promptMatch[1])
       : 'unavailable:prompt_block_not_found';
     const tempMatch = /callOpenAIChatCompletion\(\{[\s\S]*?temperature:\s*([0-9.]+)/.exec(src);
     const maxTokMatch = /callOpenAIChatCompletion\(\{[\s\S]*?maxTokens:\s*(\d+)/.exec(src);
     return {
+      systemPromptText,
       promptHash,
       temperature: tempMatch ? Number(tempMatch[1]) : null,
       maxTokens: maxTokMatch ? Number(maxTokMatch[1]) : null,
@@ -102,12 +113,49 @@ export function inspectActualStage1ExecutionMetadata(): {
     };
   } catch {
     return {
+      systemPromptText: null,
       promptHash: 'unavailable:selector_source_unreadable',
       temperature: null,
       maxTokens: null,
       configuredDirectorModel: cfg.directorModel,
     };
   }
+}
+
+/**
+ * Computes SHA-256 of the FULL Stage 1 prompt payload actually sent to the model
+ * (exact systemPrompt text + dynamic userPayload JSON constructed by contentDirectionSelector.ts).
+ */
+export function computeActualFullStage1PromptHash(
+  directionInput: Pick<
+    ContentDirectionPocInput,
+    'caseId' | 'domainLabel' | 'existingFactsSummary' | 'humanContext' | 'candidatesByPath'
+  >
+): string {
+  const meta = inspectActualStage1ExecutionMetadata();
+  if (meta.systemPromptText === null) {
+    return meta.promptHash;
+  }
+  const userPayload = JSON.stringify({
+    caseId: directionInput.caseId,
+    domainLabel: directionInput.domainLabel,
+    existingFactsSummary: directionInput.existingFactsSummary,
+    humanContext: directionInput.humanContext,
+    candidatesByPath: directionInput.candidatesByPath,
+  });
+  return sha256(
+    JSON.stringify({
+      system: meta.systemPromptText,
+      user: userPayload,
+    })
+  );
+}
+
+function isSqliteUniqueError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const rec = err as { errcode?: number; message?: string };
+  if (rec.errcode === 2067 || rec.errcode === 1555) return true;
+  return /UNIQUE constraint failed/i.test(String(rec.message ?? err));
 }
 
 export function computeAssetSetHashFromSnapshot(snapshot: AssetVersionSnapshotItem[]): string {
@@ -121,7 +169,7 @@ export function computeAssetSetHashFromSnapshot(snapshot: AssetVersionSnapshotIt
 // In-process single-flight coordinator eliminating concurrent Idempotency-Key race conditions
 const inFlightIdempotentRuns = new Map<
   string,
-  { requestPayloadHash: string; promise: Promise<ContentDirectionRunRecord> }
+  { requestPayloadHash: string; promise: Promise<CreateContentDirectionRunResponse> }
 >();
 
 export interface CreateContentDirectionRunRequest {
@@ -259,8 +307,8 @@ export async function createContentDirectionRun(
     const inFlight = inFlightIdempotentRuns.get(flightKey);
     if (inFlight) {
       if (inFlight.requestPayloadHash === requestPayloadHash) {
-        const sharedRun = await inFlight.promise;
-        return { run: sharedRun, idempotentReplay: true };
+        const shared = await inFlight.promise;
+        return { run: shared.run, idempotentReplay: true };
       }
       throw new DistributionGoalHttpError(
         409,
@@ -274,7 +322,7 @@ export async function createContentDirectionRun(
   const capturedAssetSnapshot = captureProjectAssetSnapshot(req.projectId);
   const capturedAssetSetHash = computeAssetSetHashFromSnapshot(capturedAssetSnapshot);
 
-  const executeAndPersist = async (): Promise<ContentDirectionRunRecord> => {
+  const executeAndPersist = async (): Promise<CreateContentDirectionRunResponse> => {
     if (req.onBeforeExecuteForTest) {
       await req.onBeforeExecuteForTest();
     }
@@ -300,6 +348,9 @@ export async function createContentDirectionRun(
       Array.isArray(directionInput.preEvaluatedPaths) &&
       directionInput.preEvaluatedPaths.length > 0;
     const stage1Meta = inspectActualStage1ExecutionMetadata();
+    const fullPromptHash = isPreEvaluated
+      ? 'n/a'
+      : computeActualFullStage1PromptHash(directionInput);
     const codeRevision = resolveActualCodeRevision();
 
     const record: ContentDirectionRunRecord = {
@@ -322,7 +373,7 @@ export async function createContentDirectionRun(
       goalFitContractVersion: GOAL_FIT_CONTRACT_VERSION,
       stage1Model: result.model,
       promptVersion: isPreEvaluated ? 'n/a' : STAGE1_PROMPT_VERSION,
-      promptHash: isPreEvaluated ? 'n/a' : stage1Meta.promptHash,
+      promptHash: fullPromptHash,
       modelParams: isPreEvaluated
         ? { executionMode: 'pre_evaluated_deterministic' }
         : {
@@ -341,14 +392,14 @@ export async function createContentDirectionRun(
 
     try {
       insertContentDirectionRun(record);
-      return record;
+      return { run: record, idempotentReplay: false };
     } catch (err) {
       // Cross-process race fallback: handle SQLite UNIQUE constraint on (project_id, idempotency_key)
-      if (normalizedIdempotencyKey && /UNIQUE constraint failed/i.test(String(err))) {
+      if (normalizedIdempotencyKey && isSqliteUniqueError(err)) {
         const raced = findRunByIdempotencyKey(req.projectId, normalizedIdempotencyKey);
         if (raced) {
           if (raced.requestPayloadHash === requestPayloadHash) {
-            return raced;
+            return { run: raced, idempotentReplay: true };
           }
           throw new DistributionGoalHttpError(
             409,
@@ -365,15 +416,13 @@ export async function createContentDirectionRun(
     const promise = executeAndPersist();
     inFlightIdempotentRuns.set(flightKey, { requestPayloadHash, promise });
     try {
-      const run = await promise;
-      return { run, idempotentReplay: false };
+      return await promise;
     } finally {
       inFlightIdempotentRuns.delete(flightKey);
     }
   }
 
-  const run = await executeAndPersist();
-  return { run, idempotentReplay: false };
+  return await executeAndPersist();
 }
 
 export function getRunForProject(

@@ -101,42 +101,63 @@ export function setProjectDistributionGoalDraft(
 }
 
 export function insertContentDirectionRun(record: ContentDirectionRunRecord): void {
-  db.prepare(
-    `INSERT INTO content_direction_runs (
-      id, project_id, parent_run_id, idempotency_key, request_payload_hash,
-      asset_set_hash, upstream_snapshot_refs_json, direction_input_snapshot_json,
-      distribution_goal_snapshot_json, goal_fit_enabled, goal_source,
-      selector_version, contract_schema_version, goal_fit_contract_version,
-      stage1_model, prompt_version, prompt_hash, model_params_json, code_revision,
-      result_json, winner_path, all_audit_checks_passed, status, created_at, archived_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    record.runId,
-    record.projectId,
-    record.parentRunId,
-    record.idempotencyKey,
-    record.requestPayloadHash,
-    record.assetSetHash,
-    JSON.stringify(record.upstreamSnapshotRefs),
-    JSON.stringify(record.directionInputSnapshot),
-    record.distributionGoalSnapshot ? JSON.stringify(record.distributionGoalSnapshot) : null,
-    record.goalFitEnabled ? 1 : 0,
-    record.goalSource,
-    record.selectorVersion,
-    record.contractSchemaVersion,
-    record.goalFitContractVersion,
-    record.stage1Model,
-    record.promptVersion,
-    record.promptHash,
-    JSON.stringify(record.modelParams),
-    record.codeRevision,
-    JSON.stringify(record.result),
-    record.winnerPath,
-    record.allAuditChecksPassed ? 1 : 0,
-    record.status,
-    record.createdAt,
-    record.archivedAt
-  );
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (record.parentRunId) {
+      const parent = getContentDirectionRun(record.projectId, record.parentRunId);
+      if (!parent) {
+        throw new DistributionGoalHttpError(
+          400,
+          'PARENT_RUN_NOT_FOUND',
+          `parentRunId ${record.parentRunId} does not exist in project ${record.projectId}`
+        );
+      }
+    }
+    db.prepare(
+      `INSERT INTO content_direction_runs (
+        id, project_id, parent_run_id, idempotency_key, request_payload_hash,
+        asset_set_hash, upstream_snapshot_refs_json, direction_input_snapshot_json,
+        distribution_goal_snapshot_json, goal_fit_enabled, goal_source,
+        selector_version, contract_schema_version, goal_fit_contract_version,
+        stage1_model, prompt_version, prompt_hash, model_params_json, code_revision,
+        result_json, winner_path, all_audit_checks_passed, status, created_at, archived_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      record.runId,
+      record.projectId,
+      record.parentRunId,
+      record.idempotencyKey,
+      record.requestPayloadHash,
+      record.assetSetHash,
+      JSON.stringify(record.upstreamSnapshotRefs),
+      JSON.stringify(record.directionInputSnapshot),
+      record.distributionGoalSnapshot ? JSON.stringify(record.distributionGoalSnapshot) : null,
+      record.goalFitEnabled ? 1 : 0,
+      record.goalSource,
+      record.selectorVersion,
+      record.contractSchemaVersion,
+      record.goalFitContractVersion,
+      record.stage1Model,
+      record.promptVersion,
+      record.promptHash,
+      JSON.stringify(record.modelParams),
+      record.codeRevision,
+      JSON.stringify(record.result),
+      record.winnerPath,
+      record.allAuditChecksPassed ? 1 : 0,
+      record.status,
+      record.createdAt,
+      record.archivedAt
+    );
+    db.exec('COMMIT');
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback error
+    }
+    throw err;
+  }
 }
 
 export function getContentDirectionRun(
@@ -231,26 +252,42 @@ export function hardDeleteContentDirectionRun(
   projectId: string,
   runId: string
 ): boolean {
-  const existing = getContentDirectionRun(projectId, runId);
-  if (!existing) return false;
-  if (countContentPlansByRun(runId) > 0) {
-    throw new DistributionGoalHttpError(
-      409,
-      'RUN_REFERENCED_BY_CONTENT_PLAN',
-      `Cannot hard-delete run ${runId} because it is referenced by one or more Content Plans (use archive instead)`
-    );
+  // BEGIN IMMEDIATE acquires SQLite RESERVED write lock immediately, serializing
+  // concurrent child-run inserts and parent-run deletes across processes & legacy DBs.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const existing = getContentDirectionRun(projectId, runId);
+    if (!existing) {
+      db.exec('COMMIT');
+      return false;
+    }
+    if (countContentPlansByRun(runId) > 0) {
+      throw new DistributionGoalHttpError(
+        409,
+        'RUN_REFERENCED_BY_CONTENT_PLAN',
+        `Cannot hard-delete run ${runId} because it is referenced by one or more Content Plans (use archive instead)`
+      );
+    }
+    if (countChildRuns(runId) > 0) {
+      throw new DistributionGoalHttpError(
+        409,
+        'RUN_HAS_CHILD_RUNS',
+        `Cannot hard-delete run ${runId} because it is referenced as parentRunId by one or more child runs (use archive instead)`
+      );
+    }
+    const res = db
+      .prepare('DELETE FROM content_direction_runs WHERE project_id = ? AND id = ?')
+      .run(projectId, runId);
+    db.exec('COMMIT');
+    return Number(res.changes) > 0;
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback error
+    }
+    throw err;
   }
-  if (countChildRuns(runId) > 0) {
-    throw new DistributionGoalHttpError(
-      409,
-      'RUN_HAS_CHILD_RUNS',
-      `Cannot hard-delete run ${runId} because it is referenced as parentRunId by one or more child runs (use archive instead)`
-    );
-  }
-  const res = db
-    .prepare('DELETE FROM content_direction_runs WHERE project_id = ? AND id = ?')
-    .run(projectId, runId);
-  return Number(res.changes) > 0;
 }
 
 export function insertContentPlanRecord(record: ContentPlanRecord): void {
