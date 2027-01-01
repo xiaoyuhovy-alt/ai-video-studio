@@ -1,9 +1,9 @@
 # Distribution Goal Integration — Architecture Design v1
 
-- **基线提交**：`74cfcd2`
-- **设计日期**：`2027-01-01`
-- **当前状态**：**`DESIGN COMPLETE / PENDING XIAOYU ARCHITECTURE APPROVAL`**（**NOT FROZEN**）
-- **工程边界**：本轮仅做架构调查与设计，**零实现代码改动**，所有冻结层（Phase 1–6B、OpenFilm Integration/Packaging、Viewer-Facing Copy v1.1、Human Context、Opportunity Synthesis、Content Design v1.1、Content Direction v1.2 + GoalFitEvaluator v1.0、Content Plan v1）diff = `0`。
+- **基线提交**：`74cfcd2`（设计补充基于 `0222a62`）
+- **设计日期**：`2027-01-01`（v1.1 修订：小雨总已批准方案 C 方向，按 GPT 评审补充完整 Contract 边界）
+- **当前状态**：**`DESIGN REVISED (v1.1) / PENDING XIAOYU FULL CONTRACT APPROVAL`**（**NOT FROZEN**）
+- **工程边界**：本轮仅完善架构设计文档，**零实现代码改动**，所有冻结层（Phase 1–6B、OpenFilm Integration/Packaging、Viewer-Facing Copy v1.1、Human Context、Opportunity Synthesis、Content Design v1.1、Content Direction v1.2 + GoalFitEvaluator v1.0、Content Plan v1）diff = `0`。
 
 ---
 
@@ -80,15 +80,24 @@
 
 ---
 
-## 三、缺失 / 未知 / 部分填写处理规则
+## 三、缺失 / 未知 / 部分填写与开关矛盾处理规则
 
-| 输入形态 | API 校验行为 | 决策执行模式 | 明确禁止行为 |
-| :--- | :--- | :--- | :--- |
-| **`distributionGoal` 省略或 `null`** | 合法（200） | **Baseline 模式**（`goalFitEnabled=false`），返回体显式标记 `goalSource: 'none_baseline'` | 禁止从 `Project.purpose`、行业标签或 AI 自动猜目标 |
-| **用户选择「暂不确定 / 先看客观基线」** | 前端序列化为 `distributionGoal: null` | **Baseline 模式**，UI 明确展示「未设定发布目标，当前基于素材客观价值评估」 | 禁止静默填入 `cold_public` 或 `trust_building` 默认值 |
-| **显式 `goalFitEnabled: false`（即使携带目标）** | 合法（200） | **Baseline 模式**（强制回退，保留目标草稿但不参与本次决策） | 禁止在 `goalFitEnabled=false` 时仍跑 Goal-Fit |
-| **部分填写**（如仅传 `targetAudienceStage`、缺 `primaryObjective` 或 `desiredViewerAction`） | **严格拒绝（HTTP 400 `INVALID_DISTRIBUTION_GOAL`）**，返回缺失字段列表 | 不执行决策 | 禁止静默补齐缺失字段或退化成隐式推断 |
-| **非法枚举值**（非白名单字符串、非字符串类型） | **严格拒绝（HTTP 400 `INVALID_DISTRIBUTION_GOAL`）** | 不执行决策 | 禁止 fallback 到任意默认枚举 |
+### 3.1 `(distributionGoal, goalFitEnabled)` 全组合严格真值表
+| `distributionGoal` | `goalFitEnabled` | API 校验 | 执行模式 | Run 快照落库规则 | 明确禁止行为 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 省略或 `null` | `true`（显式开启） | **HTTP 400 `GOAL_FIT_REQUIRES_DISTRIBUTION_GOAL`** | 不执行 | 不落库 | **严禁**隐式读取项目草稿或静默降级 Baseline |
+| 省略或 `null` | 省略或 `false` | 合法（200） | **Baseline 模式** | `distributionGoalSnapshot = null`, `goalFitEnabled = false`, `goalSource = 'none_baseline'` | 禁止从 `Project.purpose`、行业标签或 AI 猜测目标 |
+| 完整合法 3 字段 | `false`（显式关闭） | 合法（200） | **Baseline 模式** | `distributionGoalSnapshot = <submitted goal>`（**完整保留快照**）, `goalFitEnabled = false`, `goalSource = <后端生成>` | 禁止丢弃已提交目标快照，且禁止在关闭状态下执行 Goal-Fit |
+| 完整合法 3 字段 | 省略或 `true` | 合法（200） | **Goal-Fit Enabled 模式** | `distributionGoalSnapshot = <submitted goal>`, `goalFitEnabled = true`, `goalSource = <后端生成>` | 禁止信任客户端伪造的 `goalSource` |
+| 部分填写或非法枚举 | 任意值 | **HTTP 400 `INVALID_DISTRIBUTION_GOAL`** | 不执行 | 不落库 | 禁止静默补齐缺失字段或 fallback 到默认枚举 |
+
+> **「暂不确定 / 先看客观基线」**：前端统一序列化为 `{ distributionGoal: null, goalFitEnabled: false }`，进入标准 Baseline 模式，UI 明确展示「未设定发布目标，当前基于素材客观价值评估」。
+
+### 3.2 `goalSource` 严格由后端生成（Server-Derived Only）
+客户端请求体中的 `goalSource` 一律**忽略或拒绝**，由后端按唯一确定规则生成：
+1. 若 `distributionGoal === null`（或省略）→ `goalSource = 'none_baseline'`（无论项目是否存在草稿）；
+2. 若提交的完整合法 `distributionGoal` 与当前 `projects.default_distribution_goal_json` 非空且字段深度相等 → `goalSource = 'confirmed_project_draft'`；
+3. 否则（提交了完整合法 `distributionGoal`，项目无草稿或与草稿不同）→ `goalSource = 'explicit_user_input'`。
 
 ---
 
@@ -131,14 +140,44 @@
 
 ---
 
-## 五、目标修改与历史决策治理
+## 五、方案 C 完整契约：Run 快照、草稿边界、不可变治理与 Content Plan 绑定
 
-1. **只增不改（Append-Only Decision Runs）**：
-   - 修改发布目标不会 `UPDATE` 任何已存在的 `content_direction_runs` 记录；
-   - 每次修改目标并重新决策都会创建新的 `runId`，记录 `parentRunId`（可选）与新的 `distributionGoalSnapshot`；
-   - `Content Plan` 强绑定其来源 `runId`，确保任何时间点回看某份 Content Plan 都能精确还原当时使用的 `DistributionGoal`、`GoalFitSummary` 与 `WinnerSelection`。
-2. **Baseline 与 Goal-Fit 对照能力**：
-   - 同一项目下可同时保留 Baseline Run（`distributionGoalSnapshot = null, goalFitEnabled = false`）与多个 Goal-Fit Runs，前端可直接并排展示「未设目标（客观基线）」与「特定发布目标」下的 Winner 差异与 `reasonCode` 解释。
+### 5.1 Run 输入快照完整性（`content_direction_runs` 必填字段）
+每次执行 Content Direction 决策必须一次性固化以下完整上下文，保证任何时间点均可离线复核与精确重放：
+- **标识与血缘**：`run_id`（UUID 主键）、`project_id`、`parent_run_id`（修正/重跑时指向原 Run，可空）、`idempotency_key`（配合 `request_payload_hash` 做并发幂等，可空）。
+- **素材与上游版本锚点**：
+  - `asset_set_hash`：对项目当前参与决策的有序素材集合 `(assetId, contentHash, updatedAt)` 计算 SHA-256，防止素材增删后无法核对；
+  - `upstream_snapshot_refs_json`：记录本次输入所依赖的上游 Phase 2/5、Synthesis、Content Design、Audience Validation 快照 ID/哈希。
+- **完整输入快照**：`direction_input_snapshot_json`（完整 `ContentDirectionPocInput`：`existingFactsSummary`、`humanContext`、`candidatesByPath` 含 `audienceValidation`、以及可选 `preEvaluatedPaths`）。
+- **目标与开关快照**：`distribution_goal_snapshot_json`（`DistributionGoalV0 | null`）、`goal_fit_enabled`（`0 | 1`）、`goal_source`（后端生成）。
+- **Selector / Contract / 模型版本**：
+  - `selector_version`（如 `'content_direction_selector_v1_2'`）
+  - `contract_schema_version`（如 `'content_direction_poc_v1_2'`）
+  - `goal_fit_contract_version`（如 `'goal_fit_result_v1'`）
+  - `stage1_model`（实际执行的模型标识，如 `qwen-plus-...` 或 `'pre_evaluated_deterministic'`）
+- **完整输出快照**：`result_json`（完整 `ContentDirectionPocResult`）、`winner_path`、`all_audit_checks_passed`（`0 | 1`）。
+- **生命周期字段**：`status`（`'active' | 'archived'`）、`created_at`、`archived_at`（未归档为 `NULL`）。
+
+### 5.2 草稿（Draft）与 Run 关系写死
+1. `projects.default_distribution_goal_json` **仅为 UI 表单预填草稿**，绝不是决策真相源；
+2. 后端决策入口 `POST /projects/:projectId/content-direction/runs` **严禁**回退读取 `projects.default_distribution_goal_json` 作为执行输入；
+3. 新增、修改或清空项目草稿**永不**反向修改任何已有 `content_direction_runs` 或 `Content Plan`；
+4. 草稿唯一作用：前端打开决策弹窗时预填表单，用户显式点击确认提交后，才由后端校验并写入新 Run 的 `distribution_goal_snapshot_json`（同时后端自动标定 `goal_source = 'confirmed_project_draft'`）。
+
+### 5.3 不可变边界、并发幂等与删除归档治理
+1. **严格只增不改（Append-Only）**：`content_direction_runs` 的所有输入、目标、版本与结果字段在写入后**不可变**（数据访问层不提供 `UPDATE` 方法，必要时辅以 SQLite `BEFORE UPDATE` 触发器阻断非 `status/archived_at` 字段修改）。任何修正必须新建 Run 并设置 `parent_run_id = oldRunId`。
+2. **并发与重试幂等**：支持请求头 `Idempotency-Key`（或请求体 `idempotencyKey`），数据库建立部分唯一索引 `UNIQUE(project_id, idempotency_key) WHERE idempotency_key IS NOT NULL`：
+   - 相同 `(project_id, idempotency_key)` + 相同 `request_payload_hash` → 直接返回已有 Run（HTTP 200，不重复调用 LLM、不重复建 Run）；
+   - 相同 `(project_id, idempotency_key)` + 不同 `request_payload_hash` → 返回 **HTTP 409 `IDEMPOTENCY_KEY_CONFLICT`**。
+3. **归档优先、禁破坏性删除**：
+   - 用户常规移除操作仅执行**软归档**（`status = 'archived'`, `archived_at = now`），历史审计链与 Content Plan 引用保持完整可读；
+   - **硬删除保护**：只要某条 Run 被任意 `Content Plan` 引用，单条硬删除必须拒绝（**HTTP 409 `RUN_REFERENCED_BY_CONTENT_PLAN`**）；仅在整项目显式删除时随项目级联清理（`ON DELETE CASCADE`）。
+
+### 5.4 Content Plan 单一来源 Run 绑定
+1. 每份持久化的 `Content Plan` 必须且只能绑定**唯一一条**不可变 `source_run_id`（`FOREIGN KEY (source_run_id) REFERENCES content_direction_runs(id) ON DELETE RESTRICT`）；
+2. `Content Plan` 严禁混用 Run A 的 `pathEvaluations` 与 Run B 的 `distributionGoal`/`winnerSelection`，也严禁直接读取 `projects.default_distribution_goal_json`；
+3. 回看或审计任意 `Content Plan` 时，其 `distributionGoalSnapshot`、`goalFitEnabled`、`goalSource`、`selectorVersion`、`stage1Model` 与 `assetSetHash` 全部唯一追溯自 `source_run_id`。
+4. **Baseline 与 Goal-Fit 对照**：同一项目可并存 Baseline Run 与多个 Goal-Fit Runs，前端可直接横向对比不同目标快照下的 Winner 变化与 `reasonCode` 解释。
 
 ---
 
@@ -164,11 +203,19 @@
 | **防越权与约束** | `T7` | 仅修改 `desiredViewerAction`（`watch_retention / dm / inquiry / purchase`） | `GoalFitResult` 与 `WinnerSelection` 完全不变 |
 | **旧项目迁移兼容** | `T8` | 模拟旧库无新增列迁移后读取历史项目并执行决策 | 迁移无报错，旧项目默认 Baseline 运行正常 |
 | **冻结层零回归** | `T9` | 重跑 v1.2 5 案例迁移 + Case 3 8/8 + 严格校验 7/7 + A–Q 14/14 + M/N/O + Integration 1–3 + `typecheck` | 全部 PASS，核心冻结文件 diff = `0` |
+| **开关矛盾拒绝** | `T10` | `distributionGoal: null`（或省略）+ `goalFitEnabled: true` | **HTTP 400 `GOAL_FIT_REQUIRES_DISTRIBUTION_GOAL`**，不落库、不读草稿 |
+| **显式关闭保留快照** | `T11` | 完整合法 `distributionGoal` + `goalFitEnabled: false` | HTTP 200 走 Baseline 决策，且 DB `distribution_goal_snapshot_json` 完整保留该目标（`goal_fit_enabled=0`） |
+| **`goalSource` 后端权威** | `T12` | 客户端伪造 `goalSource: 'confirmed_project_draft'` 或 `'none_baseline'` | 后端忽略伪造字段，按真实草稿深度比对独立生成 `goalSource` |
+| **Run 快照完整性** | `T13` | 任意成功 Run 落库后检查全部必填元数据 | `asset_set_hash`、`upstream_snapshot_refs_json`、`direction_input_snapshot_json`、`selector_version`、`contract_schema_version`、`goal_fit_contract_version`、`stage1_model`、`result_json` 全部非空且合法 |
+| **草稿与 Run 隔离** | `T14` | 修改或清空 `projects.default_distribution_goal_json` 后回读历史 Run | 已有 Run 的 `distribution_goal_snapshot_json`、`goal_source` 与 `result_json` 字节级零变化 |
+| **并发与重试幂等** | `T15` | 相同 `(projectId, idempotencyKey)` 同 payload 重试 vs 不同 payload 并发冲突 | 同 payload 返回原 `runId`（200，0 重复执行）；不同 payload 返回 **HTTP 409 `IDEMPOTENCY_KEY_CONFLICT`** |
+| **不可变与归档/删除保护** | `T16` | 尝试修改 Run 决策字段；软归档 Run；尝试硬删除被 Content Plan 引用的 Run | 决策字段拒绝修改；软归档后仍可读审计；被引用 Run 硬删除返回 **HTTP 409 `RUN_REFERENCED_BY_CONTENT_PLAN`** |
+| **Content Plan 单一来源绑定** | `T17` | 基于 Run 1 生成 Content Plan 后再跑 Run 2 并修改项目草稿 | Content Plan 唯一绑定 `source_run_id = Run 1`，回溯的 Goal/Winner/Model/AssetHash 100% 等于 Run 1 |
+| **修正建新 Run 血缘** | `T18` | 对已有 Run 发起修正/重跑（带 `parentRunId`） | 生成新 `runId` 且 `parent_run_id === oldRunId`，旧 Run 保持不可变 |
 
 ---
 
-## 八、待小雨总审批的决策项
+## 八、待小雨总审批的完整 Contract 确认项
 
-1. **是否批准采用「方案 C（每次决策不可变快照 + 可选项目级非自动生效草稿）」**作为 Distribution Goal 真实业务接入架构？
-2. **是否确认「严格禁止从 `Project.purpose` 或项目草稿隐式自动生效」**（即 API 必须收到显式提交的 `distributionGoal` 或显式 `null`）？
-3. 批准后是否进入下一阶段 **Distribution Goal Integration v1 — Backend API & Persistence Implementation**（先后端与测试，再前端表单，仍保持冻结核心层零修改）？
+1. **是否批准以上 v1.1 完整 Contract**（方案 C：完整不可变 Run 快照 + 草稿仅预填不自动生效 + 并发幂等 + 归档/删除保护 + Content Plan 单一来源绑定 + 开关矛盾真值表 + `T1–T18` 验收矩阵）？
+2. 批准后是否启动 **Distribution Goal Integration v1 — Backend Implementation & T1–T18 Verification**（先做后端路由、SQLite 增量迁移与 `T1–T18` 自动化验收，保持所有冻结核心层 diff = 0，再做前端表单）？
