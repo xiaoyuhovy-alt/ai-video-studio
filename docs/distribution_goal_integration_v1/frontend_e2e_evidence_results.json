@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "distribution_goal_frontend_e2e_evidence_v1",
+  "status": "FRONTEND PASS / PENDING FINAL FREEZE APPROVAL / NOT FROZEN",
+  "environment": {
+    "nodeVersion": "v26.15.0",
+    "platform": "win32",
+    "frontendOrigin": "http://127.0.0.1:5173",
+    "backendOrigin": "http://127.0.0.1:3001",
+    "database": "SQLite (WAL + busy_timeout=5000)"
+  },
+  "browserWalkthroughDbVerification": {
+    "projectId": "proj_dc2a65c1-f4f",
+    "projectName": "E2E_DG_Frontend_Verify",
+    "projectPurpose": "获客",
+    "persistedDraft": {
+      "targetAudienceStage": "existing_prospect",
+      "primaryObjective": "trust_building",
+      "desiredViewerAction": "inquiry"
+    },
+    "dbRunCount": 4,
+    "liveApiRunCount": 4,
+    "dbRuns": [
+      {
+        "runId": "cdrun_773273a0-8f65-484c-a7b3-8500e16c664c",
+        "parentRunId": null,
+        "distributionGoalSnapshot": null,
+        "goalFitEnabled": false,
+        "goalSource": "none_baseline",
+        "winnerPath": "PATH_4_CONTENT_DESIGN",
+        "stage1Model": "qwen-plus-2025-12-01",
+        "selectorVersion": "content_direction_selector_v1_2",
+        "status": "active"
+      },
+      {
+        "runId": "cdrun_6b864d51-c691-47ec-a598-88082c495672",
+        "parentRunId": null,
+        "distributionGoalSnapshot": {
+          "targetAudienceStage": "existing_prospect",
+          "primaryObjective": "trust_building",
+          "desiredViewerAction": "inquiry"
+        },
+        "goalFitEnabled": true,
+        "goalSource": "matches_project_draft",
+        "winnerPath": "PATH_5_ABORT",
+        "stage1Model": "qwen-plus-2025-12-01",
+        "selectorVersion": "content_direction_selector_v1_2",
+        "status": "active"
+      },
+      {
+        "runId": "cdrun_12105b58-47c2-46c7-8057-cd2737d677b0",
+        "parentRunId": null,
+        "distributionGoalSnapshot": {
+          "targetAudienceStage": "cold_public",
+          "primaryObjective": "cold_acquisition",
+          "desiredViewerAction": "watch_retention"
+        },
+        "goalFitEnabled": false,
+        "goalSource": "explicit_user_input",
+        "winnerPath": "PATH_5_ABORT",
+        "stage1Model": "qwen-plus-2025-12-01",
+        "selectorVersion": "content_direction_selector_v1_2",
+        "status": "active"
+      },
+      {
+        "runId": "cdrun_751286bf-d547-41bd-b6a1-d743464b7596",
+        "parentRunId": "cdrun_12105b58-47c2-46c7-8057-cd2737d677b0",
+        "distributionGoalSnapshot": {
+          "targetAudienceStage": "cold_public",
+          "primaryObjective": "cold_acquisition",
+          "desiredViewerAction": "watch_retention"
+        },
+        "goalFitEnabled": false,
+        "goalSource": "explicit_user_input",
+        "winnerPath": "PATH_5_ABORT",
+        "stage1Model": "qwen-plus-2025-12-01",
+        "selectorVersion": "content_direction_selector_v1_2",
+        "status": "archived"
+      }
+    ],
+    "boundContentPlan": {
+      "httpStatus": 200,
+      "planId": "cplan_afb9c04b-a500-4956-837d-30637b4ee2e5",
+      "sourceRunTrace": {
+        "runId": "cdrun_6b864d51-c691-47ec-a598-88082c495672",
+        "distributionGoalSnapshot": {
+          "targetAudienceStage": "existing_prospect",
+          "primaryObjective": "trust_building",
+          "desiredViewerAction": "inquiry"
+        },
+        "goalFitEnabled": true,
+        "goalSource": "matches_project_draft",
+        "winnerPath": "PATH_5_ABORT",
+        "selectorVersion": "content_direction_selector_v1_2",
+        "contractSchemaVersion": "content_direction_poc_v1_2",
+        "stage1Model": "qwen-plus-2025-12-01",
+        "assetSetHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "active"
+      }
+    },
+    "draftMutationLeavesHistoricalRunUnchanged": true
+  },
+  "e4LiveApiExceptionChecks": {
+    "switchConflictNullPlusEnabled": {
+      "status": 400,
+      "code": "GOAL_FIT_REQUIRES_DISTRIBUTION_GOAL",
+      "passed": true
+    },
+    "partialGoalRejected": {
+      "status": 400,
+      "code": "INVALID_DISTRIBUTION_GOAL",
+      "passed": true
+    },
+    "idempotencySameKeyReplay": {
+      "firstStatus": 201,
+      "replayStatus": 200,
+      "sameRunId": true,
+      "replayFlag": true,
+      "passed": true
+    },
+    "idempotencyDiffPayloadConflict": {
+      "status": 409,
+      "code": "IDEMPOTENCY_KEY_CONFLICT",
+      "passed": true
+    },
+    "cleanupDeletedTestProject": true
+  }
+}
