@@ -29,7 +29,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
-| **Distribution Goal Integration v1** | `DESIGN REVISED (v1.1) / PENDING XIAOYU FULL CONTRACT APPROVAL` | 方案 C 方向已获批准；已按 GPT 评审补齐 Run 完整不可变快照（素材/输入/Selector/Contract/模型版本）、草稿与 Run 严格边界、不可变/并发幂等/归档删除保护、Content Plan 单一来源 Run 绑定、开关矛盾真值表（`null+启用→400`、`完整目标+关闭→Baseline 保留快照`、`goalSource` 后端生成）与 `T1–T18` 测试矩阵（零代码改动、冻结层 diff = 0）。详见 [docs/distribution_goal_integration_v1/DESIGN_REPORT.md](./docs/distribution_goal_integration_v1/DESIGN_REPORT.md) | 停止等待小雨总批准完整 Contract，暂不进入实现、不标记 `FROZEN` |
+| **Distribution Goal Integration v1** | `DESIGN REVISED / PENDING XIAOYU FULL CONTRACT APPROVAL` | v1.1.1 终版设计完成（零代码改动、冻结层 diff = 0）：补齐方案 C 完整不可变 Run 快照（含 `prompt_version`/`prompt_hash`/`model_params_json`/`code_revision`，明确为「完整审计与输入追溯」而非承诺 LLM 确定性重放）、`goalSource` 归因修正为 `matches_project_draft`（仅表内容匹配）、草稿与 Run 严格边界、不可变/并发幂等/归档删除保护、Content Plan 单一来源绑定、开关矛盾真值表与 `T1–T18` 测试矩阵。详见 [docs/distribution_goal_integration_v1/DESIGN_REPORT.md](./docs/distribution_goal_integration_v1/DESIGN_REPORT.md) | 停止等待小雨总批准完整 Contract，暂不启动实现、不标记 `FROZEN` |
 
 ---
 
