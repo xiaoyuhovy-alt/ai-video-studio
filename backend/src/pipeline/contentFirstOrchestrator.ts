@@ -37,6 +37,7 @@ import {
 } from '../distributionGoal/contentDirectionRunService.js';
 import type { ContentDirectionRunRecord } from '../distributionGoal/contentDirectionRunRepo.js';
 import type { Asset, ShotRecord } from '../../../shared/types.js';
+import type { OpenFilmHandoffPackage } from './openfilmHandoffBuilder.js';
 
 export type PipelineStepId =
   | 'vision'
@@ -92,6 +93,7 @@ export interface ContentFirstPipelineState {
     aborted: boolean;
     reason: string | null;
   };
+  openfilmHandoff?: OpenFilmHandoffPackage | null;
   error: string | null;
 }
 
@@ -174,6 +176,10 @@ function persist(state: ContentFirstPipelineState): void {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${state.pipelineId}.json`), JSON.stringify(state, null, 2), 'utf8');
   fs.writeFileSync(path.join(dir, 'latest.txt'), state.pipelineId, 'utf8');
+}
+
+export function persistPipelineState(state: ContentFirstPipelineState): void {
+  persist(state);
 }
 
 export function getLatestPipeline(projectId: string): ContentFirstPipelineState | null {

@@ -85,6 +85,35 @@ export function DirectorPanel({
   const [activeTab, setActiveTab] = useState<'content_first' | 'edit'>('content_first');
   const [latestPipeline, setLatestPipeline] = useState<ContentFirstPipeline | null>(null);
   const [planDecision, setPlanDecision] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [approvingOpenFilm, setApprovingOpenFilm] = useState(false);
+  const [approveError, setApproveError] = useState<string | null>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const handleApproveToOpenFilm = async () => {
+    setApprovingOpenFilm(true);
+    setApproveError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/approve-openfilm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetDurationSec: targetDuration }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((data as { error?: string }).error || `交接 OpenFilm 失败 (${res.status})`);
+      }
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+      setPlanDecision('approved');
+      setActiveTab('edit');
+    } catch (e) {
+      setApproveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setApprovingOpenFilm(false);
+    }
+  };
+
+  const handoff = latestPipeline?.openfilmHandoff ?? null;
+  const isApproved = planDecision === 'approved' || Boolean(handoff);
 
   const videoAssets = assets.filter((a) => a.kind === 'video');
   const analyzedVideos = videoAssets.filter((a) => a.analysisStatus === 'completed');
@@ -136,7 +165,7 @@ export function DirectorPanel({
               : 'border-transparent text-zinc-400 hover:text-zinc-200',
           ].join(' ')}
         >
-          ② 剪辑出片{planDecision === 'approved' ? ' ✓' : ''}
+          ② OpenFilm 剪辑{isApproved ? ' ✓' : ''}
         </button>
       </div>
 
@@ -144,18 +173,21 @@ export function DirectorPanel({
         {activeTab === 'content_first' ? (
           <ContentFirstPanel
             projectId={project.id}
-            planDecision={planDecision}
-            onPipelineChange={(p) => setLatestPipeline(p)}
-            onApprovePlan={(p) => {
+            planDecision={isApproved ? 'approved' : planDecision}
+            approvingOpenFilm={approvingOpenFilm}
+            approveError={approveError}
+            onPipelineChange={(p) => {
               setLatestPipeline(p);
-              setPlanDecision('approved');
-              setActiveTab('edit');
+              if (p?.openfilmHandoff) setPlanDecision('approved');
+            }}
+            onApprovePlan={() => {
+              void handleApproveToOpenFilm();
             }}
             onRejectPlan={() => setPlanDecision('rejected')}
           />
         ) : (
           <>
-        {planDecision !== 'approved' && (
+        {!isApproved && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-200 space-y-1.5">
             <div className="font-semibold">
               {latestPipeline?.finalDecision.aborted
@@ -165,7 +197,7 @@ export function DirectorPanel({
             <div className="text-amber-200/80">
               {latestPipeline?.finalDecision.aborted
                 ? latestPipeline.finalDecision.reason || '现有素材不足以形成值得观看的内容，已阻止盲目剪辑。'
-                : '主链路要求先基于视频事实发现内容机会并拍板方向，再进入剪辑；如需直接剪辑，请先完成并批准 Content Plan。'}
+                : '主链路要求先基于视频事实发现内容机会并拍板方向，批准后会自动整理详细 OpenFilm 剪辑提示词并生成 film.html。'}
             </div>
             <button
               type="button"
@@ -177,9 +209,59 @@ export function DirectorPanel({
           </div>
         )}
 
-        {/* Compact Brief Controls (only unlocked after Content Plan approval) */}
-        {planDecision === 'approved' && (
-        <>
+        {/* Primary OpenFilm Handoff & Detailed Editing Prompt */}
+        {isApproved && handoff && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-emerald-200">
+                  OpenFilm 剪辑提示词与交接包已就绪
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(handoff.openfilmPromptMarkdown || '');
+                    setCopiedPrompt(true);
+                    setTimeout(() => setCopiedPrompt(false), 1800);
+                  }}
+                  className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-medium text-white transition-colors"
+                >
+                  {copiedPrompt ? '已复制 ✓' : '复制完整 OpenFilm 提示词'}
+                </button>
+              </div>
+              <div className="text-zinc-300">
+                <div><strong>画布：</strong>{handoff.targetSpec?.width}×{handoff.targetSpec?.height} @ {handoff.targetSpec?.fps}fps｜总时长 {Number(handoff.openfilmCompile?.totalDurationSec || 0).toFixed(2)}s（{handoff.openfilmCompile?.shotsTrace?.length || 0} 镜）</div>
+                <div className="mt-0.5 break-all text-zinc-400"><strong>OpenFilm 目录：</strong>{handoff.openfilmProjectDir}</div>
+                <div className="mt-0.5 break-all text-zinc-400"><strong>提示词文件：</strong>{handoff.openfilmPromptPath}</div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={approvingOpenFilm}
+                  onClick={() => void handleApproveToOpenFilm()}
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] text-zinc-300"
+                >
+                  {approvingOpenFilm ? '重新生成中…' : '重新生成 OpenFilm 提示词'}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 space-y-1.5">
+              <div className="text-xs font-semibold text-zinc-200">完整 OpenFilm 剪辑提示词（符合 openfilm/film 规范）</div>
+              <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap break-words text-[11px] leading-relaxed text-zinc-300 font-mono">
+                {handoff.openfilmPromptMarkdown}
+              </pre>
+            </div>
+          </div>
+        )}
+
+        {/* Legacy Style-Template Controls (Collapsed fallback only after approval) */}
+        {isApproved && (
+        <details className="rounded-xl border border-zinc-800/70 bg-zinc-900/20 p-2.5">
+          <summary className="cursor-pointer text-[11px] font-medium text-zinc-400 select-none">
+            旧版风格模板出片（仅备用）
+          </summary>
+          <div className="mt-3 space-y-4">
         <details open={!activePlan} className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3">
           <summary className="cursor-pointer text-xs font-medium text-zinc-200 select-none">
             项目需求与风格偏好
@@ -484,7 +566,8 @@ export function DirectorPanel({
             )}
           </div>
         )}
-        </>
+          </div>
+        </details>
         )}
         </>
         )}

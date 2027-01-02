@@ -13,6 +13,7 @@ export interface ContentFirstPipeline {
   steps: Step[];
   outputs: Any;
   finalDecision: { winnerPath: string | null; aborted: boolean; reason: string | null };
+  openfilmHandoff?: Any;
   error: string | null;
 }
 
@@ -93,12 +94,16 @@ const Tag = ({ children, tone = 'zinc' }: { children: React.ReactNode; tone?: 'z
 export function ContentFirstPanel({
   projectId,
   planDecision,
+  approvingOpenFilm,
+  approveError,
   onPipelineChange,
   onApprovePlan,
   onRejectPlan,
 }: {
   projectId: string;
   planDecision?: 'pending' | 'approved' | 'rejected';
+  approvingOpenFilm?: boolean;
+  approveError?: string | null;
   onPipelineChange?: (p: ContentFirstPipeline | null) => void;
   onApprovePlan?: (p: ContentFirstPipeline) => void;
   onRejectPlan?: () => void;
@@ -396,21 +401,31 @@ export function ContentFirstPanel({
             </div>
           )}
           {pipeline && !pipeline.finalDecision.aborted && (
-            <div className="flex items-center gap-2 pt-1.5">
-              <button
-                type="button"
-                onClick={() => onApprovePlan?.(pipeline)}
-                className="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-medium text-white transition-colors"
-              >
-                {planDecision === 'approved' ? '✓ 已批准（进入剪辑）' : '批准 Content Plan，进入剪辑'}
-              </button>
-              <button
-                type="button"
-                onClick={() => onRejectPlan?.()}
-                className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 transition-colors"
-              >
-                放弃
-              </button>
+            <div className="space-y-1.5 pt-1.5">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={approvingOpenFilm}
+                  onClick={() => onApprovePlan?.(pipeline)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-medium text-white transition-colors"
+                >
+                  {approvingOpenFilm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {approvingOpenFilm
+                    ? '正在整理 OpenFilm 剪辑提示词…'
+                    : planDecision === 'approved' || pipeline.openfilmHandoff
+                      ? '✓ 已交接 OpenFilm（查看/重新生成）'
+                      : '批准 Content Plan，交接 OpenFilm'}
+                </button>
+                <button
+                  type="button"
+                  disabled={approvingOpenFilm}
+                  onClick={() => onRejectPlan?.()}
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 transition-colors"
+                >
+                  放弃
+                </button>
+              </div>
+              {approveError && <div className="text-[11px] text-rose-400">{approveError}</div>}
             </div>
           )}
           {planDecision === 'rejected' && (
