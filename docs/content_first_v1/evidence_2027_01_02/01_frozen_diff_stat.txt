@@ -1,0 +1,22 @@
+﻿Baseline (Frozen Distribution Goal v1): f7c6fe88a6d0a78e55f734afdbfd2b3520211f4b
+Current HEAD: c6f1501
+Total commits: 9
+Total files changed: 17
+--- FILE DIFF STAT ---
+modified	+2/-1	PROGRESS.md
+added	+282/-0	backend/scripts/content_first_v1/finalize_evidence.ts
+added	+402/-0	backend/scripts/content_first_v1/run_acceptance_tests.ts
+added	+430/-0	backend/scripts/content_first_v1/run_liangpi_and_3domain_evidence.ts
+modified	+2/-0	backend/src/index.ts
+added	+873/-0	backend/src/pipeline/contentFirstOrchestrator.ts
+added	+257/-0	backend/src/pipeline/openfilmAiEditor.ts
+added	+977/-0	backend/src/pipeline/openfilmHandoffBuilder.ts
+added	+240/-0	backend/src/routes/contentFirst.ts
+added	+54/-0	docs/content_first_v1/2027-01-02-liangpi-four-step-acceptance.md
+added	+261/-0	docs/content_first_v1/automated_acceptance_results.json
+added	+136/-0	docs/content_first_v1/liangpi_4step_and_3domain_evidence.json
+added	+496/-0	frontend/src/components/ContentFirstPanel.tsx
+modified	+327/-3	frontend/src/components/DirectorPanel.tsx
+modified	+1/-1	frontend/src/pages/ProjectPage.tsx
+added	+46/-0	tasks/2027-01-02-independent-evidence-review.md
+added	+72/-0	tasks/2027-01-02-liangpi-four-step-acceptance.md

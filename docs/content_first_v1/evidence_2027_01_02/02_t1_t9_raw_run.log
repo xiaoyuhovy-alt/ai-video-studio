@@ -1,0 +1,18 @@
+﻿Timestamp (UTC): 2027-01-02T09:59:09Z
+Commit SHA: c6f1501
+OS: Microsoft Windows NT 10.0.19045.0
+Node: v26.15.0
+Command: npx.cmd tsx scripts/content_first_v1/run_acceptance_tests.ts
+--- RAW OUTPUT ---
+[PASS] T1 Gate 1: Unapproved direct API calls rejected (403 CONTENT_PLAN_NOT_APPROVED) :: approve-openfilm=403/CONTENT_PLAN_NOT_APPROVED, render=403/CONTENT_PLAN_NOT_APPROVED, studio=403/CONTENT_PLAN_NOT_APPROVED, auth=403/CONTENT_PLAN_NOT_APPROVED
+[PASS] T2 Gate 1: PATH_5_ABORT plan cannot be approved (409 CONTENT_PLAN_ABORTED) :: status=409, code=CONTENT_PLAN_ABORTED
+[PASS] T3 Gate 1 != Gate 2: Plan approval does NOT unlock execution (403 PRODUCTION_NOT_AUTHORIZED) :: approve=200, exec=403/PRODUCTION_NOT_AUTHORIZED, render=403/PRODUCTION_NOT_AUTHORIZED
+[PASS] T4 Gate 2: Scope enforcement (openfilm_handoff_only blocks render with 403) :: auth=200, render=403/RENDER_SCOPE_NOT_AUTHORIZED
+[PASS] T5 Persistence & Restart Recovery: Fresh OS process recovers Gate 1 & Gate 2 intact :: approval=approved/xiaoyu, auth=true/openfilm_handoff_and_render
+[PASS] T6 Async Mid-Run Restart Recovery: Recovers to interrupted_by_restart without duplicate run :: status=interrupted_by_restart, steps=[{"id":"vision","status":"done"},{"id":"intelligence","status":"failed"},{"id":"discovery","status":"skipped"}]
+[PASS] T7 Stale/Tampered output.mp4 Protection & dotfiles:deny Serving :: valid=200 (video/mp4), stale/tampered=404 (OUTPUT_SIZE_CHANGED)
+[PASS] T8 OpenFilm Minimal Security Audit (pinned 1.0.0, shell:false, dotfiles:deny, auto defaults false) :: pinned=openfilm@1.0.0, noLatest=true, noShellTrue=true, noDotfilesAllow=true, defaultAutoOff=true
+[PASS] T9 Trend Signal Honesty Audit (all hardcoded/model trends explicitly labeled) :: hasNotice=true, allPriorsLabeled=true
+
+SUMMARY: 9/9 PASS
+

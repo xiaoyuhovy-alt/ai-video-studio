@@ -1,0 +1,178 @@
+{
+  "capturedAt": "2027-01-02T10:00:23.303Z",
+  "zeroLlmOrRenderCost": true,
+  "transcripts": {
+    "gate1_unapproved_approve_openfilm": {
+      "request": {
+        "method": "POST",
+        "path": "/api/projects/proj_ev_audit_1798884022781/content-first/approve-openfilm",
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": "后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片",
+          "code": "CONTENT_PLAN_NOT_APPROVED"
+        }
+      }
+    },
+    "gate1_unapproved_render": {
+      "request": {
+        "method": "POST",
+        "path": "/api/projects/proj_ev_audit_1798884022781/content-first/openfilm/render",
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": "后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片",
+          "code": "CONTENT_PLAN_NOT_APPROVED"
+        }
+      }
+    },
+    "gate1_record_approval": {
+      "request": {
+        "method": "POST",
+        "path": "/api/projects/proj_ev_audit_1798884022781/content-first/plan-approval",
+        "body": {
+          "decision": "approved",
+          "decidedBy": "test_reviewer_actor",
+          "note": "Independent evidence review test actor (NOT Xiaoyu personal sign-off)"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "pipeline": {
+            "pipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+            "projectId": "proj_ev_audit_1798884022781",
+            "status": "completed",
+            "createdAt": "2027-01-02T10:00:22.804Z",
+            "finishedAt": "2027-01-02T10:00:22.806Z",
+            "request": {
+              "humanContext": [],
+              "distributionGoal": null,
+              "domainLabel": "evidence_audit"
+            },
+            "trendHonestyNotice": "趋势信号为模型估计，非真实市场趋势（model_estimated_hypothesis），不代表平台实时热度或外部验证数据。",
+            "steps": [],
+            "outputs": {
+              "shotSummaries": [],
+              "intelligence": null,
+              "discovery": null,
+              "synthesis": null,
+              "synthesisWithHumanContext": null,
+              "design": null,
+              "candidatesByPath": [],
+              "baselineRun": null,
+              "goalRun": null,
+              "contentPlan": {
+                "record": {
+                  "planId": "cplan_cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+                  "projectId": "proj_ev_audit_1798884022781",
+                  "sourceRunId": "cdrun_ev",
+                  "plan": {},
+                  "createdAt": "2027-01-02T10:00:22.807Z"
+                },
+                "sourceRunTrace": {}
+              }
+            },
+            "finalDecision": {
+              "winnerPath": "PATH_1_ATOMIC",
+              "aborted": false,
+              "reason": "evidence_fixture"
+            },
+            "contentPlanApproval": {
+              "decision": "approved",
+              "decidedBy": "test_reviewer_actor",
+              "decidedAt": "2027-01-02T10:00:22.917Z",
+              "sourcePlanId": "cplan_cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+              "sourcePipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+              "note": "Independent evidence review test actor (NOT Xiaoyu personal sign-off)"
+            },
+            "productionAuthorization": null,
+            "openfilmHandoff": null,
+            "error": null
+          },
+          "contentPlanApproval": {
+            "decision": "approved",
+            "decidedBy": "test_reviewer_actor",
+            "decidedAt": "2027-01-02T10:00:22.917Z",
+            "sourcePlanId": "cplan_cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+            "sourcePipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+            "note": "Independent evidence review test actor (NOT Xiaoyu personal sign-off)"
+          }
+        }
+      }
+    },
+    "gate2_missing_authorization_approve_openfilm": {
+      "request": {
+        "method": "POST",
+        "path": "/api/projects/proj_ev_audit_1798884022781/content-first/approve-openfilm",
+        "body": {}
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "error": "后端生产执行授权门拦截：内容批准不等于生产执行授权，请先显式授予独立的生产执行授权",
+          "code": "PRODUCTION_NOT_AUTHORIZED"
+        }
+      }
+    }
+  },
+  "restartPersistenceComparison": {
+    "beforeRestart": {
+      "pipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+      "contentPlanApproval": {
+        "decision": "approved",
+        "decidedBy": "test_reviewer_actor",
+        "decidedAt": "2027-01-02T10:00:22.917Z",
+        "sourcePlanId": "cplan_cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+        "sourcePipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+        "note": "Independent evidence review test actor (NOT Xiaoyu personal sign-off)"
+      },
+      "productionAuthorization": null
+    },
+    "afterFreshOsProcessRestart": {
+      "pipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+      "contentPlanApproval": {
+        "decision": "approved",
+        "decidedBy": "test_reviewer_actor",
+        "decidedAt": "2027-01-02T10:00:22.917Z",
+        "sourcePlanId": "cplan_cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+        "sourcePipelineId": "cfp_ev_cbe4cc7a-cdbc-4cec-acaa-442370f0c27d",
+        "note": "Independent evidence review test actor (NOT Xiaoyu personal sign-off)"
+      },
+      "productionAuthorization": null
+    },
+    "identical": true
+  },
+  "trendHonestyLiveEvidence": {
+    "projectId": "proj_bce210b7-467",
+    "pipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+    "trendHonestyNotice": "趋势信号为模型估计，非真实市场趋势（model_estimated_hypothesis），不代表平台实时热度或外部验证数据。",
+    "trendCandidates": [
+      {
+        "id": "prior_process_reveal",
+        "title": "过程揭秘 / 从无到有（模型估计，非真实市场趋势）",
+        "trendSource": "model_estimate",
+        "trendStrengthBasis": "model_estimated_hypothesis",
+        "trendEvidence": "模型估计，非真实市场趋势（未经外部数据验证）"
+      },
+      {
+        "id": "prior_before_after",
+        "title": "前后对比 / 状态变化（模型估计，非真实市场趋势）",
+        "trendSource": "model_estimate",
+        "trendStrengthBasis": "model_estimated_hypothesis",
+        "trendEvidence": "模型估计，非真实市场趋势（未经外部数据验证）"
+      },
+      {
+        "id": "prior_real_moment",
+        "title": "真实瞬间 / 生活化记录（模型估计，非真实市场趋势）",
+        "trendSource": "model_estimate",
+        "trendStrengthBasis": "model_estimated_hypothesis",
+        "trendEvidence": "模型估计，非真实市场趋势（未经外部数据验证）"
+      }
+    ]
+  }
+}

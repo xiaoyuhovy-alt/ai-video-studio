@@ -1,5 +1,5 @@
 {
-  "executedAt": "2027-01-02T07:20:18.492Z",
+  "executedAt": "2027-01-02T09:59:14.019Z",
   "total": 9,
   "passed": 9,
   "failed": 0,
@@ -21,7 +21,7 @@
             "connection": "keep-alive",
             "content-length": "163",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -37,7 +37,7 @@
             "connection": "keep-alive",
             "content-length": "163",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -53,7 +53,7 @@
             "connection": "keep-alive",
             "content-length": "163",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -69,7 +69,7 @@
             "connection": "keep-alive",
             "content-length": "138",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"8a-xVbkvqu6dIZ0KzlXW6TdgnOkpCg\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -93,7 +93,7 @@
             "connection": "keep-alive",
             "content-length": "156",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"9c-wDKh3Xl8msiuMLFYZDEzjCyn8GQ\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -110,9 +110,9 @@
         "approval": {
           "decision": "approved",
           "decidedBy": "xiaoyu",
-          "decidedAt": "2027-01-02T07:20:17.756Z",
-          "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
-          "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "decidedAt": "2027-01-02T09:59:13.246Z",
+          "sourcePlanId": "cplan_cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
+          "sourcePipelineId": "cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
           "note": "方向认可，暂不授权出片"
         },
         "r3Exec": {
@@ -125,7 +125,7 @@
             "connection": "keep-alive",
             "content-length": "170",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"aa-43X7ZwM0UOIQe9amoILXTpvOqCw\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -141,7 +141,7 @@
             "connection": "keep-alive",
             "content-length": "170",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"aa-43X7ZwM0UOIQe9amoILXTpvOqCw\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -158,10 +158,10 @@
         "auth": {
           "authorized": true,
           "authorizedBy": "xiaoyu",
-          "authorizedAt": "2027-01-02T07:20:17.774Z",
+          "authorizedAt": "2027-01-02T09:59:13.261Z",
           "scope": "openfilm_handoff_only",
-          "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
-          "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "sourcePlanId": "cplan_cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
+          "sourcePipelineId": "cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
           "note": "仅允许交接，暂不允许渲染"
         },
         "r4Render": {
@@ -174,7 +174,7 @@
             "connection": "keep-alive",
             "content-length": "162",
             "content-type": "application/json; charset=utf-8",
-            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "date": "Sat, 02 Jan 2027 09:59:13 GMT",
             "etag": "W/\"a2-JrUgyK2NFTdMC+GU4R67iCiwYBs\"",
             "keep-alive": "timeout=5",
             "x-powered-by": "Express"
@@ -192,18 +192,18 @@
           "approval": {
             "decision": "approved",
             "decidedBy": "xiaoyu",
-            "decidedAt": "2027-01-02T07:20:17.756Z",
-            "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
-            "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "decidedAt": "2027-01-02T09:59:13.246Z",
+            "sourcePlanId": "cplan_cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
+            "sourcePipelineId": "cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
             "note": "方向认可，暂不授权出片"
           },
           "auth": {
             "authorized": true,
             "authorizedBy": "xiaoyu",
-            "authorizedAt": "2027-01-02T07:20:17.782Z",
+            "authorizedAt": "2027-01-02T09:59:13.270Z",
             "scope": "openfilm_handoff_and_render",
-            "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
-            "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "sourcePlanId": "cplan_cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
+            "sourcePipelineId": "cfp_test_28771581-dce4-4886-805c-61e906fc8f93",
             "note": null
           }
         }

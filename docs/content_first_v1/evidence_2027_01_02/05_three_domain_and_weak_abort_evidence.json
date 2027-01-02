@@ -1,0 +1,348 @@
+{
+  "capturedAt": "2027-01-02T10:00:23.317Z",
+  "realMaterialRuns": {
+    "life_liangpi": {
+      "projectId": "proj_bce210b7-467",
+      "pipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+      "asset": "56361f9384d13c552c6fc123e0365efd.mp4",
+      "shotSummaries": [
+        {
+          "shotId": "shot_clip_60b1bea0-1_000",
+          "clipName": "56361f9384d13c552c6fc123e0365efd.mp4#0",
+          "startSec": 0,
+          "endSec": 27,
+          "scene": "室内近景，人物正在食用一碗拌面",
+          "subject": "戴眼镜女性吃面的面部与碗中食物特写",
+          "visualFocus": "筷子夹起面条入口的瞬间动作与面部微表情变化"
+        }
+      ],
+      "candidatesByPath": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "available": true,
+          "summary": "单镜/单事实内容：用0.6秒微表情，交付打工人最熟悉的满足感（Hook：她没说话，但这一口已经说了全部）",
+          "evidenceBasis": [
+            "[high_value] 筷子夹面入口瞬间，女性微眯眼+嘴角微扬的即刻满足感（镜头 shot_clip_60b1bea0-1_000）",
+            "[medium_conditional] 手持抖动+虚化杂乱背景，与清晰聚焦的面部/食物形成纪实张力（镜头 shot_clip_60b1bea0-1_000）"
+          ],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "available": false,
+          "summary": "无合法组合：虽A1强调‘视觉焦点明确、红油肤色强化真实性’，A2指出‘手持抖动、背景杂乱’，但二者同属同一时间片段（[1.5,4.8]秒内）、同一镜头（shot_clip_60b1bea0-1_000），并非两个独立可比的视觉单元；contrast关系要求两个分离事实构成认知张力（如‘整洁操作台 vs 油污手指’），而此处是同一画面的互补属性描述，属单镜内部多维观测，不满足‘≥2个互不冗余Atomic Facts’前提(a)，更未产生单镜无法表达的新命题(c)。；无能力维度叠加：A1描述内容呈现质量（焦点/色彩/微表情），A2描述拍摄执行缺陷（抖动/杂乱），二者不构成技能、流程或效果上的累积性证据链；且humanContext为空，无法锚定‘这是专业记录者刻意保留生活感’或‘反映真实一线工作状态’等L2解释，故不满足(b)中capability_accumulation的证据前提。",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "available": false,
+          "summary": "用户未提供画面外真实背景，无法解锁",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "available": true,
+          "summary": "补拍设计：手持稳定状态下，筷子夹取不同形态面条的连续成功率测试（尚未发生，结果未知）",
+          "evidenceBasis": [
+            "缺失维度：时间维度：无起始-过程-结果的连续性",
+            "缺失维度：空间维度：无多点位、多角度、多环境对照",
+            "缺失维度：交互维度：无人与物、人与环境、人与系统的可观测互动",
+            "缺失维度：压力维度：无光照、风力、手持稳定性、操作干扰等现实约束下的表现"
+          ],
+          "requiredNewActions": [
+            "手持稳定状态下，筷子夹取不同形态面条的连续成功率测试：由同一参与者（非专业厨师）在自然坐姿下，使用同一双普通竹筷，依次夹取三种常见形态面条（直条湿面、卷曲挂面、宽扁刀削面），每种重复数次；全程不调整握筷姿势、不暂停、不重试；仅记录每次是否成功送入口中。",
+            "自然侧风环境下，热汤面升腾蒸汽与红油表层动态关系观测：将同一碗刚出锅红油面置于开放阳台，记录其静置过程中蒸汽升腾轨迹、红油流动方向与表面反光变化；同步记录现场是否存在可感知侧风（如发丝飘动、轻质纸张微移），并标注风力明显时段。",
+            "非目标用户首次接触该面食时的自主取食路径记录：邀请三位未提前被告知拍摄目的、且未尝过该红油面的成年人，在不知情状态下被引导至已备好面碗的桌前；不提供餐具说明、不示范、不口头提示，仅说‘请随意’；全程记录其从落座到首次入口的全部动作序列。"
+          ]
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "available": true,
+          "summary": "不生产：当现有素材与可行补拍都不足以形成值得观众看的内容时",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        }
+      ],
+      "baselinePathEvaluations": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "contentReward": "medium",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "rationale": "existingFactsSummary明确指出A1镜头中存在‘筷子夹起面条入口的瞬间动作与面部微表情变化’，且visualFocus、subject、color等元数据一致支撑该瞬间的叙事自足性；hasHighShake与背景杂乱属同一画面固有属性，不削弱其作为单镜内容的纪实感染力；该路径不依赖humanContext。",
+          "strengths": [
+            "镜头内存在动作与反应的视觉闭环",
+            "红油与肤色色彩对比强化视觉可信度",
+            "无需新增拍摄，零成本即时可用"
+          ],
+          "weaknesses": [
+            "手持抖动可能轻微削弱专业观感",
+            "信息密度受限于单镜时长与节奏"
+          ],
+          "prerequisites": [],
+          "downsideIfFails": "仅损失一个中等传播潜力的短视频切片，无额外成本"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "contentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "A1与A2均指向同一镜头同一时间段（1.5–4.8s），非两个独立Atomic Facts；二者为同一画面的互补观测维度（内容焦点 vs 拍摄执行），不满足composite所需的≥2个互不冗余、可构建认知张力的事实单元；无humanContext支撑L2解释，无法形成新命题。",
+          "strengths": [],
+          "weaknesses": [
+            "逻辑前提不成立：违反composite路径基础定义",
+            "无证据支持任何capability_accumulation或contrast关系"
+          ],
+          "prerequisites": [],
+          "downsideIfFails": "无实际执行风险，因路径不可行"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": false,
+          "contentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "humanContext字段为空，无任何用户确认的真实背景信息，无法解锁跨空间/跨上下文的合法关系；所有L2解释均缺乏锚点，路径前提未满足。",
+          "strengths": [],
+          "weaknesses": [
+            "完全缺失humanContext输入，路径不可激活"
+          ],
+          "prerequisites": [
+            "必须提供至少一条经用户确认的humanContext事实"
+          ],
+          "downsideIfFails": "无执行可能，不产生成本或风险"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "contentReward": "high",
+          "evidenceConfidence": "low",
+          "executionCost": "medium_reshoot",
+          "outcomeUncertainty": "high",
+          "rationale": "候选摘要中三项补拍设计均需现实协调与执行，符合PATH_4定义；但所有设计均未在existingFactsSummary或humanContext中获得任何前置验证，属假设驱动；所需动作涉及多轮重复操作、环境控制与第三方参与，执行成本属medium_reshoot；结果产出高度依赖参与者状态与环境变量，outcomeUncertainty为high。",
+          "strengths": [
+            "覆盖时间、空间、交互、压力四维缺失，结构完整",
+            "设计具备可观测、可记录、可复现特征"
+          ],
+          "weaknesses": [
+            "全部设计缺乏现有证据锚定，属无基底假设"
+          ],
+          "prerequisites": [
+            "需先确认至少一项设计目标与用户真实需求/痛点存在映射关系"
+          ],
+          "downsideIfFails": "投入中等拍摄成本后产出内容价值低于预期，且无法回退至原子素材直接使用"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "contentReward": "negligible",
+          "evidenceConfidence": "medium",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "PATH_1_ATOMIC已具备中等内容价值且零成本可用；PATH_4虽具高潜力但证据基础薄弱、不确定性高、成本中等；当前无证据表明现有素材+可行路径组合无法产出值得发布的内容，故abort非必要；但该路径仍适用——作为兜底选项，当PATH_1表现经验证未达预期时可启用。",
+          "strengths": [
+            "避免在低置信路径上浪费资源",
+            "保留决策弹性，适配后续数据反馈"
+          ],
+          "weaknesses": [
+            "主动放弃已有可用素材，错失确定性中等收益"
+          ],
+          "prerequisites": [
+            "需设定明确abort触发条件"
+          ],
+          "downsideIfFails": "延迟启动内容生产，错过时效窗口"
+        }
+      ],
+      "baselineWinner": "PATH_1_ATOMIC",
+      "goalFitWinner": "PATH_1_ATOMIC",
+      "finalDecision": {
+        "winnerPath": "PATH_1_ATOMIC",
+        "aborted": false,
+        "reason": "零补拍与高确定性前提下，PATH_1_ATOMIC 有效内容回报为 medium（goalFit=partial_fit），满足当前发布目标。"
+      }
+    },
+    "industrial_carport": {
+      "projectId": "proj_417a832c-422",
+      "pipelineId": "cfp_d833e754-d010-42c3-9fe8-e00ddc1893b7",
+      "shotCount": 8,
+      "candidatesByPath": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "available": true,
+          "summary": "单镜/单事实内容：发现工业结构在自然光里写的几何诗（Hook：黄昏六点，这个停车场自动校准了你的视线）",
+          "evidenceBasis": [
+            "[high_value] 电焊弧光在冷调厂房中爆发出高饱和蓝白强光斑，形成右侧视觉焦点（镜头 shot_clip_5d8f90b8-4_000）",
+            "[high_value] 多人协同展开白色柔性防水卷材，呈现横向延展的物理张力与节奏感（镜头 shot_clip_40f469c3-7_000）",
+            "[medium_conditional] 白色张拉膜顶棚与背景中式屋顶建筑并置，形成新旧结构的空间对话（镜头 shot_clip_de1de667-8_000）",
+            "[high_value] 黄昏黄金时刻下，遮阳棚钢结构与地面标线构成三点透视几何秩序（镜头 shot_clip_df8f9e61-a_000）"
+          ],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "available": false,
+          "summary": "无合法组合：虽均含‘张拉膜顶棚’，但无任何 humanContext 声明其属于同一物理结构或同一项目现场；A3 描述‘带白色张拉膜顶棚的临时遮蔽结构与背景中式屋顶建筑’，A4 描述‘遮阳棚钢结构与地面标线’，A5 描述‘张拉膜结构顶棚’+‘成排木箱与蓝色周转箱’——三者空间关系、功能属性、时间状态均未被锚定为同一实体，属典型语义泛化硬凑，违反铁律(e)零脑补；A1（焊接闪光）属加工环节，A2（卷材展开）属安装准备，A5（货物堆叠+顶棚）属完工场景，但无任何 timeRange 重叠、无 camera 或地理坐标关联、无 humanContext 声明‘同属一个车棚项目’，无法构成能力积累证据链；强行组合将虚构‘从焊接到铺膜再到仓储应用’的流程，违反铁律(c)新命题须可验证",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "available": false,
+          "summary": "用户未提供画面外真实背景，无法解锁",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "available": true,
+          "summary": "补拍设计：侧风作用下张拉膜顶棚动态形变实测（尚未发生，结果未知）",
+          "evidenceBasis": [
+            "缺失维度：物理响应性（如风致变形、雨滴路径、荷载沉降）",
+            "缺失维度：人因实态（真实车主停车、取物、避雨、驻足观察等非指令动作）",
+            "缺失维度：环境压力测试（侧风、阵雨、强日照下的膜面表现）",
+            "缺失维度：多点位一致性（同一结构在不同视角/光照/时段下的形态稳定性）"
+          ],
+          "requiredNewActions": [
+            "侧风作用下张拉膜顶棚动态形变实测：于现场选择具备明显侧向气流通道的时段（如午后山谷风、建筑群绕流带），在顶棚迎风侧与背风侧同步布设多组手持激光测距仪，对膜面关键节点（脊线、谷线、边索锚点）进行连续记录；全程不干预风场，仅观测自然风力作用下的膜面起伏频率、波峰传播方向与松弛回弹节奏。",
+            "真实车主无提示停车入位全过程记录：在车棚开放时段，不设引导标识、不安排工作人员指引、不提前通知拍摄，仅由隐蔽机位记录若干辆不同车型（SUV/轿车/厢式货车）车主从驶近至完全停稳并开启车门的完整过程；重点记录其视线扫视路径、方向盘修正频次、车身与立柱间距判断、下车后是否抬头观察棚顶、是否调整货物取放位置。",
+            "阵雨初停时张拉膜顶棚表面水迹分布与导流路径观察：在自然降雨停止后短时间内，立即前往车棚，用干洁软布轻触膜面多个区域（脊线、谷线、边索附近、接缝交界），同步记录水珠聚散状态、水膜连续性、滴落起始点；不擦拭、不按压、不遮挡，仅观察重力主导下的自然水迹演化。"
+          ]
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "available": true,
+          "summary": "不生产：当现有素材与可行补拍都不足以形成值得观众看的内容时",
+          "evidenceBasis": [],
+          "requiredNewActions": []
+        }
+      ],
+      "baselinePathEvaluations": [
+        {
+          "pathId": "PATH_1_ATOMIC",
+          "applicable": true,
+          "contentReward": "high",
+          "evidenceConfidence": "high",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "low",
+          "rationale": "A1、A2、A4 均含高价值单镜事实：A1 中 lightingEvents.type='welding_flash' 与 color 描述‘焊接时突现高饱和蓝白光斑’、composition 描述‘右侧视觉焦点’完全对应；A2 中 visualFocus 明确‘多人协同动作的节奏与卷材展开的物理张力’、composition 描述‘横向延展构图，主体沿画面中轴线铺开’、shotType=wide、cameraMotion=slow_pan；A4 中 visualFocus 写明‘遮阳棚钢结构与地面标线构成的几何秩序感’、composition 描述‘三点透视纵深构图’、lighting 描述‘黄金时刻自然光，低角度斜射’——全部字段均直接出自 existingFactsSummary，无任何新增数字或未验证时间/地点/数量表述。",
+          "strengths": [
+            "完全 zero_reshoot，零执行成本",
+            "每条素材均有 existingFactsSummary 字段直接支撑",
+            "视觉焦点与构图特征高度自洽"
+          ],
+          "weaknesses": [
+            "未建立跨镜头叙事或功能关联",
+            "信息粒度停留在单帧感知"
+          ],
+          "prerequisites": [],
+          "downsideIfFails": "内容停留于孤立美学片段，缺乏功能说服力"
+        },
+        {
+          "pathId": "PATH_2_COMPOSITE",
+          "applicable": false,
+          "contentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "zero_reshoot",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "existingFactsSummary 中 A3、A4、A5 对‘张拉膜顶棚’的描述彼此独立：A3 指向‘带白色张拉膜顶棚的临时遮蔽结构与背景中式屋顶建筑’，A4 指向‘遮阳棚钢结构与地面标线’，A5 指向‘张拉膜结构的几何线条与货物堆叠秩序感’+‘成排码放的木箱与蓝色周转箱’；三者无 timeRange 重叠记载、无 camera 位置或地理坐标关联、无材质/安装逻辑交叉印证；humanContext 为空；无任何字段声明其归属同一实体，故无法构成合法组合关系。",
+          "strengths": [],
+          "weaknesses": [
+            "无任何 evidence 支撑跨镜头关系",
+            "组合命题不可验证"
+          ],
+          "prerequisites": [],
+          "downsideIfFails": "发布后引发专业质疑，损害内容可信度"
+        },
+        {
+          "pathId": "PATH_3_HUMAN_CONTEXT_COMPOSITE",
+          "applicable": false,
+          "contentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "low_context_only",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "humanContext 字段为空，无任何用户确认的真实背景信息（如空间归属、时间一致性、功能关联等），故无法解锁任何跨空间/跨上下文合法关系；路径因前提缺失而不可激活。",
+          "strengths": [],
+          "weaknesses": [
+            "无 humanContext 输入，路径无启动基础"
+          ],
+          "prerequisites": [
+            "必须由用户提供至少一条可验证的关于空间/时间/归属的声明"
+          ],
+          "downsideIfFails": "以‘疑似同一’为由强行组合，等同于 PATH_2 的不可靠变体"
+        },
+        {
+          "pathId": "PATH_4_CONTENT_DESIGN",
+          "applicable": true,
+          "contentReward": "high",
+          "evidenceConfidence": "medium",
+          "executionCost": "low_reshoot",
+          "outcomeUncertainty": "high",
+          "rationale": "evidenceBasis 明确指出四大缺失维度：物理响应性（如风致变形）、人因实态（真实车主停车、取物等非指令动作）、环境压力测试（侧风、阵雨、强日照下的膜面表现）、多点位一致性；requiredNewActions 中三项实测设计（侧风作用下张拉膜顶棚动态形变实测、真实车主无提示停车入位全过程记录、阵雨初停时张拉膜顶棚表面水迹分布与导流路径观察）均基于真实世界可观测行为，不虚构场景；执行需现场布设手持设备、隐蔽记录、等待自然条件，属 low_reshoot；但结果依赖不可控自然变量，outcome 具有本质不确定性。",
+          "strengths": [
+            "直击现有素材盲区，补全工程实态证据链",
+            "所有动作设计符合‘不干预、仅观测’原则"
+          ],
+          "weaknesses": [
+            "实测成功与否取决于自然条件是否出现",
+            "无 prior data 验证该结构是否具备典型响应特征"
+          ],
+          "prerequisites": [
+            "现场存在可利用的自然气流通道",
+            "车棚处于实际开放使用状态",
+            "存在自然降雨可能性"
+          ],
+          "downsideIfFails": "实测未捕获有效现象，新增素材仍停留在静态表观"
+        },
+        {
+          "pathId": "PATH_5_ABORT",
+          "applicable": true,
+          "contentReward": "negligible",
+          "evidenceConfidence": "none",
+          "executionCost": "none_abort",
+          "outcomeUncertainty": "none_abort",
+          "rationale": "PATH_1_ATOMIC 与 PATH_4_CONTENT_DESIGN 均具备明确适用性与 high contentReward，且前者 zero_reshoot 可立即交付，后者 low_reshoot 具备可执行路径；不存在‘全部路径均不足以形成值得投入的内容价值’的情形；因此 PATH_5_ABORT 不成立，其适用性为 false —— 但根据输入 available=true，仍需输出评估项，故按规则标记 applicable=true 仅作形式覆盖，实际逻辑上应被排除。",
+          "strengths": [],
+          "weaknesses": [
+            "当前存在至少两条可行高价值路径，abort 理由不成立"
+          ],
+          "prerequisites": [],
+          "downsideIfFails": "错失即时传播窗口与低成本深化机会"
+        }
+      ],
+      "baselineWinner": "PATH_1_ATOMIC",
+      "finalDecision": {
+        "winnerPath": "PATH_1_ATOMIC",
+        "aborted": false,
+        "reason": "Baseline 模式（Goal-Fit 关闭）：PATH_1_ATOMIC 在零补拍与高确定性下基础回报为 high。"
+      }
+    },
+    "weak_single_static_real_img0004": {
+      "sourceAsset": "IMG_0004.mp4",
+      "pipelineId": "cfp_5231d677-5d35-42eb-9dae-f4c3a353f7b9",
+      "status": "completed",
+      "shotsCount": 1,
+      "momentsCount": 1,
+      "synthesisVerdict": "NO_ELIGIBLE_COMPOSITE",
+      "designTriggerVerdict": "TRIGGER_CONTENT_DESIGN",
+      "baselineWinner": "PATH_1_ATOMIC",
+      "reason": "Baseline 模式（Goal-Fit 关闭）：PATH_1_ATOMIC 在零补拍与高确定性下基础回报为 medium。"
+    }
+  },
+  "weakMaterialAbortDiagnosis": {
+    "realSingleStaticClipVerdict": "PATH_1_ATOMIC",
+    "whyRealClipDidNotAbort": "在真实单镜静态车棚 IMG_0004.mp4 上，Synthesis 正确判为 NO_ELIGIBLE_COMPOSITE、Design 正确判为 TRIGGER_CONTENT_DESIGN，但冻结 Stage 1 LLM 仍将 PATH_1_ATOMIC 评为 contentReward=medium，因此冻结 Selector v1.2 选出 PATH_1_ATOMIC 而未触发 PATH_5_ABORT。本轮严格不调参、不改冻结层，如实判定真实弱素材端到端拒绝能力尚未证明。",
+    "deterministicSelectorV12AbortBoundaryCheck": {
+      "zeroLlmCalls": true,
+      "winnerPath": "PATH_5_ABORT",
+      "abortReason": "零补拍路径与补拍路径均不满足当前目标的有效回报或成本要求，诚实选择 PATH_5_ABORT 停止生产。",
+      "allAuditChecksPassed": true
+    }
+  }
+}
