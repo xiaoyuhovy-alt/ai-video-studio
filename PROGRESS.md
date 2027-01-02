@@ -1,6 +1,6 @@
 # AI Video Studio — 当前项目进度与模块冻结状态
 
-> 最后更新：2027-01-01
+> 最后更新：2027-01-02
 
 ## 一、已冻结基线（FROZEN — 零越权修改）
 
@@ -30,6 +30,7 @@
 | 模块 | 当前状态 | 已验证结论 | 下一步 |
 | :--- | :---: | :--- | :--- |
 | **Audience Value Validation v0** | `PASS / POC VALIDATED / NOT FROZEN` | 零 LLM、6 维确定性诊断（Relevance / Reward / Scarcity / Density / Curiosity / EntryPoint），反直觉验证 `Content Value High ≠ Audience Value High` | 不单独建层，维持 POC 验证态 |
+| **Content-First v1（主链路入口 + A包五项）** | `EVIDENCE COMPLETE / PENDING REVIEW / NOT FROZEN` | 按 `tasks/2027-01-02-liangpi-four-step-acceptance.md` 完成：两道后端强制门（Gate 1 审批持久化 + Gate 2 独立生产授权、`autoAiEdit/autoRender` 默认 `false`）、OpenFilm 最小安全修复（`openfilm@1.0.0`、`shell:false`、`dotfiles:deny`、`SHA-256` 防旧文件）、自动化验收 `T1–T9`（9/9 PASS）、凉皮擀面皮四步实测全 PASS 及三类真实素材质量验证，冻结核心层 diff = 0。详见 [2027-01-02-liangpi-four-step-acceptance.md](./docs/content_first_v1/2027-01-02-liangpi-four-step-acceptance.md) | 停止扩展，等待 GPT 评审与小雨拍板 |
 
 ---
 

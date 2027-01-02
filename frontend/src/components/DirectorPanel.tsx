@@ -84,13 +84,82 @@ export function DirectorPanel({
   const [savedTip, setSavedTip] = useState(false);
   const [activeTab, setActiveTab] = useState<'content_first' | 'edit'>('content_first');
   const [latestPipeline, setLatestPipeline] = useState<ContentFirstPipeline | null>(null);
-  const [planDecision, setPlanDecision] = useState<'pending' | 'approved' | 'rejected'>('pending');
   const [approvingOpenFilm, setApprovingOpenFilm] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [renderingOpenFilm, setRenderingOpenFilm] = useState(false);
   const [openingStudio, setOpeningStudio] = useState(false);
   const [openfilmActionError, setOpenfilmActionError] = useState<string | null>(null);
+
+  const handleRecordApproval = async (decision: 'approved' | 'rejected') => {
+    setApprovingOpenFilm(true);
+    setApproveError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/plan-approval`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, decidedBy: 'studio_user' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error || `审批失败 (${res.status})`);
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+    } catch (e) {
+      setApproveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setApprovingOpenFilm(false);
+    }
+  };
+
+  const handleRecordAuthorization = async (
+    scope: 'openfilm_handoff_only' | 'openfilm_handoff_and_render'
+  ) => {
+    setApprovingOpenFilm(true);
+    setApproveError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/production-authorization`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ authorizedBy: 'studio_user', scope }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as { error?: string }).error || `生产授权失败 (${res.status})`);
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+    } catch (e) {
+      setApproveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setApprovingOpenFilm(false);
+    }
+  };
+
+  const handleApproveToOpenFilm = async (opts?: { autoAiEdit?: boolean; autoRender?: boolean }) => {
+    setApprovingOpenFilm(true);
+    setApproveError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/approve-openfilm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetDurationSec: targetDuration,
+          autoAiEdit: opts?.autoAiEdit === true,
+          autoRender: opts?.autoRender === true,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((data as { error?: string }).error || `交接 OpenFilm 失败 (${res.status})`);
+      }
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+      setActiveTab('edit');
+    } catch (e) {
+      setApproveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setApprovingOpenFilm(false);
+    }
+  };
+
+  const handoff = latestPipeline?.openfilmHandoff ?? null;
+  const isApproved = latestPipeline?.contentPlanApproval?.decision === 'approved';
+  const isAuthorized = Boolean(latestPipeline?.productionAuthorization?.authorized);
 
   const handleRenderOpenFilm = async () => {
     setRenderingOpenFilm(true);
@@ -132,32 +201,6 @@ export function DirectorPanel({
       setOpeningStudio(false);
     }
   };
-
-  const handleApproveToOpenFilm = async () => {
-    setApprovingOpenFilm(true);
-    setApproveError(null);
-    try {
-      const res = await fetch(`/api/projects/${project.id}/content-first/approve-openfilm`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetDurationSec: targetDuration }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error((data as { error?: string }).error || `交接 OpenFilm 失败 (${res.status})`);
-      }
-      if (data.pipeline) setLatestPipeline(data.pipeline);
-      setPlanDecision('approved');
-      setActiveTab('edit');
-    } catch (e) {
-      setApproveError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setApprovingOpenFilm(false);
-    }
-  };
-
-  const handoff = latestPipeline?.openfilmHandoff ?? null;
-  const isApproved = planDecision === 'approved' || Boolean(handoff);
 
   const videoAssets = assets.filter((a) => a.kind === 'video');
   const analyzedVideos = videoAssets.filter((a) => a.analysisStatus === 'completed');
@@ -217,31 +260,28 @@ export function DirectorPanel({
         {activeTab === 'content_first' ? (
           <ContentFirstPanel
             projectId={project.id}
-            planDecision={isApproved ? 'approved' : planDecision}
             approvingOpenFilm={approvingOpenFilm}
             approveError={approveError}
-            onPipelineChange={(p) => {
-              setLatestPipeline(p);
-              if (p?.openfilmHandoff) setPlanDecision('approved');
-            }}
-            onApprovePlan={() => {
-              void handleApproveToOpenFilm();
-            }}
-            onRejectPlan={() => setPlanDecision('rejected')}
+            onPipelineChange={(p) => setLatestPipeline(p)}
+            onRecordApproval={handleRecordApproval}
+            onRecordAuthorization={handleRecordAuthorization}
+            onExecuteOpenFilm={(opts) => handleApproveToOpenFilm(opts)}
           />
         ) : (
           <>
-        {!isApproved && (
+        {(!isApproved || !isAuthorized) && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-200 space-y-1.5">
             <div className="font-semibold">
               {latestPipeline?.finalDecision.aborted
                 ? '内容决策判定：不建议生产（PATH_5_ABORT）'
-                : '请先在「① 内容发现与决策」批准 Content Plan'}
+                : !isApproved
+                  ? '请先在「① 内容发现与决策」完成第 3 步 Content Plan 审批'
+                  : '内容已批准，请再完成第 4 步前置「生产执行授权」'}
             </div>
             <div className="text-amber-200/80">
               {latestPipeline?.finalDecision.aborted
                 ? latestPipeline.finalDecision.reason || '现有素材不足以形成值得观看的内容，已阻止盲目剪辑。'
-                : '主链路要求先基于视频事实发现内容机会并拍板方向，批准后会自动整理详细 OpenFilm 剪辑提示词并生成 film.html。'}
+                : '后端强制执行两道门：内容批准 ≠ 生产执行授权。两道门均落盘后才允许执行 OpenFilm 交接或渲染。'}
             </div>
             <button
               type="button"
@@ -254,7 +294,7 @@ export function DirectorPanel({
         )}
 
         {/* Primary OpenFilm Handoff & Detailed Editing Prompt */}
-        {isApproved && handoff && (
+        {isApproved && isAuthorized && handoff && (
           <div className="space-y-3">
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-2 text-[11px]">
               <div className="flex items-center justify-between gap-2">
@@ -325,10 +365,10 @@ export function DirectorPanel({
                 <button
                   type="button"
                   disabled={approvingOpenFilm}
-                  onClick={() => void handleApproveToOpenFilm()}
+                  onClick={() => void handleApproveToOpenFilm({ autoAiEdit: false, autoRender: false })}
                   className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-300"
                 >
-                  {approvingOpenFilm ? 'AI 自动剪辑并出片中…' : '重新让 AI 用 OpenFilm 剪辑出片'}
+                  {approvingOpenFilm ? '重新生成交接包中…' : '重新生成 OpenFilm 交接包'}
                 </button>
               </div>
               {handoff.studioUrl && (

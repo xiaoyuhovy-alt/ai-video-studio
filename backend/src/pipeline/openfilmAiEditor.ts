@@ -4,7 +4,7 @@
  * Consumes the approved OPENFILM_EDIT_PROMPT.md + real asset inventory and invokes the LLM
  * to author a complete, OpenFilm-native edit (`film.html`, `pages/*.html` with deterministic
  * `window.film.frame(t)`, and `captions/zh.vtt`), then verifies it with
- * `npx -y openfilm@latest film look --check` (with 1 auto-repair pass and safe fallback
+ * `npx -y openfilm@1.0.0 film look --check` (with 1 auto-repair pass and safe fallback
  * to the deterministic baseline if check fails).
  */
 import fs from 'node:fs';
@@ -17,7 +17,17 @@ import type { RenderTargetSpec } from '../render/renderCompiler.js';
 import type { OpenFilmCompileResult } from '../openfilm/openfilmCompiler.js';
 
 const execFileAsync = promisify(execFile);
-const NPX_BIN = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+/** Pinned reproducible OpenFilm version (never `@latest`). */
+export const OPENFILM_PINNED_SPEC = 'openfilm@1.0.0';
+
+function resolveNpxInvocation(args: string[]): { command: string; argv: string[] } {
+  const npxCliJs = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  if (fs.existsSync(npxCliJs)) {
+    return { command: process.execPath, argv: [npxCliJs, ...args] };
+  }
+  return { command: 'npx', argv: args };
+}
 
 export interface OpenFilmAiEditResult {
   status: 'AI_EDITED_VERIFIED' | 'FALLBACK_BASELINE';
@@ -89,16 +99,14 @@ function validateAssetReferences(filmHtml: string, allowedAssetRelPaths: Set<str
 
 async function runOpenFilmCheck(cwd: string): Promise<{ ok: boolean; output: string }> {
   try {
-    const { stdout, stderr } = await execFileAsync(
-      NPX_BIN,
-      ['-y', 'openfilm@latest', 'film', 'look', '--check'],
-      {
-        cwd,
-        shell: process.platform === 'win32',
-        timeout: 60_000,
-        maxBuffer: 4 * 1024 * 1024,
-      }
-    );
+    const inv = resolveNpxInvocation(['-y', OPENFILM_PINNED_SPEC, 'film', 'look', '--check']);
+    const { stdout, stderr } = await execFileAsync(inv.command, inv.argv, {
+      cwd,
+      shell: false,
+      windowsHide: true,
+      timeout: 60_000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
     const out = `${stdout}\n${stderr}`.trim();
     return { ok: true, output: out };
   } catch (err) {

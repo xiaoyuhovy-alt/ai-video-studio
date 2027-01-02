@@ -10,6 +10,7 @@
  *     -> OpenFilm Integration v1 (compileEditPlanToOpenFilm -> film.html + assets/)
  *     -> Detailed OpenFilm-Native Editing Prompt (OPENFILM_EDIT_PROMPT.md)
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
@@ -39,13 +40,18 @@ import type {
 import type { ContentIntelligenceReport } from '../intelligence/types.js';
 import type { ContentFirstPipelineState } from './contentFirstOrchestrator.js';
 import {
+  OPENFILM_PINNED_SPEC,
   runOpenFilmAiEditor,
   type OpenFilmAiEditResult,
 } from './openfilmAiEditor.js';
 
 export interface OpenFilmRenderOutput {
+  handoffId: string;
   outputMp4Path: string;
   outputMp4Url: string;
+  sha256: string;
+  sizeBytes: number;
+  mtimeMs: number;
   renderedAt: string;
   reviewSummary: string;
 }
@@ -417,11 +423,11 @@ export function buildOpenFilmEditingPrompt(params: {
   lines.push('```bash');
   lines.push(`cd "${openfilmProjectDir.replace(/\\/g, '/')}"`);
   lines.push(`# 1. 打开 OpenFilm Studio 实时预览与微调`);
-  lines.push(`npx -y openfilm@latest open .`);
+  lines.push(`npx -y ${OPENFILM_PINNED_SPEC} open .`);
   lines.push(`# 2. 校验时间轴、切点与画面构图（必跑）`);
-  lines.push(`npx -y openfilm@latest film look --check`);
+  lines.push(`npx -y ${OPENFILM_PINNED_SPEC} film look --check`);
   lines.push(`# 3. 渲染最终成片并生成 review 验收单`);
-  lines.push(`npx -y openfilm@latest film render --fps ${target.fps} --out output.mp4 --review`);
+  lines.push(`npx -y ${OPENFILM_PINNED_SPEC} film render --fps ${target.fps} --out output.mp4 --review`);
   lines.push('```');
   lines.push('');
   lines.push(`### 验收检查清单（交付前逐项核对）`);
@@ -563,9 +569,9 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
   const openfilmPromptPath = path.join(openfilmProjectDir, 'OPENFILM_EDIT_PROMPT.md');
   fs.writeFileSync(openfilmPromptPath, openfilmPromptMarkdown, 'utf8');
 
-  // Step F: OpenFilm AI Editing Executor (hands OPENFILM_EDIT_PROMPT.md to LLM to author film.html/pages/captions + verify via --check)
+  // Step F: OpenFilm AI Editing Executor — DEFAULT OFF (`autoAiEdit === true` must be explicitly passed)
   let aiEditResult: OpenFilmAiEditResult | null = null;
-  if (params.autoAiEdit !== false) {
+  if (params.autoAiEdit === true) {
     const assetDurationsByRelPath: Record<string, number> = {};
     for (const tr of openfilmCompile.shotsTrace) {
       const a = assets.find((x) => x.id === tr.assetId);
@@ -601,8 +607,8 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
     studioUrl: null,
   };
 
-  // Step G: Automatically render MP4 via OpenFilm so user sees the finished cut immediately
-  if (params.autoRender !== false) {
+  // Step G: OpenFilm Render — DEFAULT OFF (`autoRender === true` must be explicitly passed & authorized)
+  if (params.autoRender === true) {
     pkg.renderOutput = await renderHandoffWithOpenFilm({
       projectId,
       handoff: pkg,
@@ -619,7 +625,57 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
 }
 
 const execFileAsync = promisify(execFile);
-const NPX_BIN = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+function resolveNpxInvocation(args: string[]): { command: string; argv: string[] } {
+  const npxCliJs = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  if (fs.existsSync(npxCliJs)) {
+    return { command: process.execPath, argv: [npxCliJs, ...args] };
+  }
+  return { command: 'npx', argv: args };
+}
+
+export function assertSafeOpenFilmDir(openfilmProjectDir: string): string {
+  const root = path.resolve(path.join(DATA_DIR, 'content_first'));
+  const resolved = path.resolve(openfilmProjectDir);
+  if (!resolved.startsWith(root + path.sep)) {
+    throw Object.assign(new Error('非法 OpenFilm 目录路径（越出受控沙箱范围）'), {
+      status: 400,
+      code: 'INVALID_OPENFILM_DIR',
+    });
+  }
+  return resolved;
+}
+
+export function computeFileSha256(filePath: string): string {
+  const hash = crypto.createHash('sha256');
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest('hex');
+}
+
+export function verifyBoundRenderOutput(handoff: OpenFilmHandoffPackage): {
+  valid: boolean;
+  reason?: string;
+} {
+  const ro = handoff.renderOutput;
+  if (!ro) return { valid: false, reason: 'NO_RENDER_OUTPUT' };
+  if (ro.handoffId !== handoff.handoffId) {
+    return { valid: false, reason: 'STALE_HANDOFF_ID_MISMATCH' };
+  }
+  const safeDir = assertSafeOpenFilmDir(handoff.openfilmProjectDir);
+  const expectedMp4 = path.join(safeDir, 'output.mp4');
+  if (path.resolve(ro.outputMp4Path) !== expectedMp4 || !fs.existsSync(expectedMp4)) {
+    return { valid: false, reason: 'OUTPUT_FILE_MISSING_OR_PATH_MISMATCH' };
+  }
+  const stat = fs.statSync(expectedMp4);
+  if (ro.sizeBytes !== stat.size) {
+    return { valid: false, reason: 'OUTPUT_SIZE_CHANGED' };
+  }
+  const actualSha = computeFileSha256(expectedMp4);
+  if (ro.sha256 !== actualSha) {
+    return { valid: false, reason: 'OUTPUT_SHA256_MISMATCH' };
+  }
+  return { valid: true };
+}
 
 function formatVttTime(sec: number): string {
   const s = Math.max(0, sec);
@@ -800,41 +856,57 @@ export async function renderHandoffWithOpenFilm(params: {
   handoff: OpenFilmHandoffPackage;
 }): Promise<OpenFilmRenderOutput> {
   const { projectId, handoff } = params;
-  const cwd = handoff.openfilmProjectDir;
+  const cwd = assertSafeOpenFilmDir(handoff.openfilmProjectDir);
   if (!fs.existsSync(path.join(cwd, 'film.html'))) {
     throw Object.assign(new Error('OpenFilm film.html 不存在，请先重新生成交接包'), { status: 404 });
   }
 
-  const fps = handoff.targetSpec?.fps || 30;
-  // 1. Format check
-  await execFileAsync(NPX_BIN, ['-y', 'openfilm@latest', 'film', 'look', '--check'], {
+  const fps = Math.max(15, Math.min(60, Math.round(Number(handoff.targetSpec?.fps || 30))));
+  // 1. Format check (pinned version, shell: false)
+  const checkInv = resolveNpxInvocation(['-y', OPENFILM_PINNED_SPEC, 'film', 'look', '--check']);
+  await execFileAsync(checkInv.command, checkInv.argv, {
     cwd,
-    shell: process.platform === 'win32',
+    shell: false,
+    windowsHide: true,
     timeout: 60_000,
     maxBuffer: 4 * 1024 * 1024,
   });
 
-  // 2. Render + review
-  const { stdout, stderr } = await execFileAsync(
-    NPX_BIN,
-    ['-y', 'openfilm@latest', 'film', 'render', '--fps', String(fps), '--out', 'output.mp4', '--review'],
-    {
-      cwd,
-      shell: process.platform === 'win32',
-      timeout: 10 * 60_000,
-      maxBuffer: 8 * 1024 * 1024,
-    }
-  );
+  // 2. Render + review (pinned version, shell: false)
+  const renderInv = resolveNpxInvocation([
+    '-y',
+    OPENFILM_PINNED_SPEC,
+    'film',
+    'render',
+    '--fps',
+    String(fps),
+    '--out',
+    'output.mp4',
+    '--review',
+  ]);
+  const { stdout, stderr } = await execFileAsync(renderInv.command, renderInv.argv, {
+    cwd,
+    shell: false,
+    windowsHide: true,
+    timeout: 10 * 60_000,
+    maxBuffer: 8 * 1024 * 1024,
+  });
 
   const outputMp4Path = path.join(cwd, 'output.mp4');
   if (!fs.existsSync(outputMp4Path)) {
     throw new Error(`OpenFilm 渲染未生成 output.mp4：${stderr || stdout}`);
   }
 
+  const stat = fs.statSync(outputMp4Path);
+  const sha256 = computeFileSha256(outputMp4Path);
   const reviewSummary = `${stdout}\n${stderr}`.trim().slice(-2000);
   return {
+    handoffId: handoff.handoffId,
     outputMp4Path,
-    outputMp4Url: `/api/projects/${projectId}/content-first/openfilm/output.mp4?t=${Date.now()}`,
+    outputMp4Url: `/api/projects/${projectId}/content-first/openfilm/output.mp4?hid=${encodeURIComponent(handoff.handoffId)}&sha=${sha256.slice(0, 12)}`,
+    sha256,
+    sizeBytes: stat.size,
+    mtimeMs: Math.floor(stat.mtimeMs),
     renderedAt: new Date().toISOString(),
     reviewSummary,
   };
@@ -845,16 +917,19 @@ const activeStudioByDir = new Map<string, string>();
 export async function openHandoffInOpenFilmStudio(
   openfilmProjectDir: string
 ): Promise<{ studioUrl: string }> {
-  if (!fs.existsSync(path.join(openfilmProjectDir, 'film.html'))) {
+  const safeDir = assertSafeOpenFilmDir(openfilmProjectDir);
+  if (!fs.existsSync(path.join(safeDir, 'film.html'))) {
     throw Object.assign(new Error('OpenFilm film.html 不存在'), { status: 404 });
   }
-  const existing = activeStudioByDir.get(openfilmProjectDir);
+  const existing = activeStudioByDir.get(safeDir);
   if (existing) return { studioUrl: existing };
 
   return new Promise((resolve, reject) => {
-    const child = spawn(NPX_BIN, ['-y', 'openfilm@latest', 'open', '.'], {
-      cwd: openfilmProjectDir,
-      shell: process.platform === 'win32',
+    const inv = resolveNpxInvocation(['-y', OPENFILM_PINNED_SPEC, 'open', '.']);
+    const child = spawn(inv.command, inv.argv, {
+      cwd: safeDir,
+      shell: false,
+      windowsHide: true,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -876,7 +951,7 @@ export async function openHandoffInOpenFilmStudio(
         settled = true;
         clearTimeout(timer);
         const studioUrl = m[0];
-        activeStudioByDir.set(openfilmProjectDir, studioUrl);
+        activeStudioByDir.set(safeDir, studioUrl);
         resolve({ studioUrl });
       }
     };
@@ -891,7 +966,7 @@ export async function openHandoffInOpenFilmStudio(
       }
     });
     child.on('exit', () => {
-      activeStudioByDir.delete(openfilmProjectDir);
+      activeStudioByDir.delete(safeDir);
       if (!settled) {
         settled = true;
         clearTimeout(timer);

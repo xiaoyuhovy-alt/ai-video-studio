@@ -1,0 +1,261 @@
+{
+  "executedAt": "2027-01-02T07:20:18.492Z",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "allPassed": true,
+  "results": [
+    {
+      "id": "T1",
+      "name": "Gate 1: Unapproved direct API calls rejected (403 CONTENT_PLAN_NOT_APPROVED)",
+      "passed": true,
+      "detail": "approve-openfilm=403/CONTENT_PLAN_NOT_APPROVED, render=403/CONTENT_PLAN_NOT_APPROVED, studio=403/CONTENT_PLAN_NOT_APPROVED, auth=403/CONTENT_PLAN_NOT_APPROVED",
+      "evidence": {
+        "r1a": {
+          "status": 403,
+          "data": {
+            "error": "后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片",
+            "code": "CONTENT_PLAN_NOT_APPROVED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "163",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        },
+        "r1b": {
+          "status": 403,
+          "data": {
+            "error": "后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片",
+            "code": "CONTENT_PLAN_NOT_APPROVED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "163",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        },
+        "r1c": {
+          "status": 403,
+          "data": {
+            "error": "后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片",
+            "code": "CONTENT_PLAN_NOT_APPROVED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "163",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"a3-j+DwrvGi8SPuVb12zj+fXY9YvXM\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        },
+        "r1d": {
+          "status": 403,
+          "data": {
+            "error": "必须先完成第 3 步 Content Plan 审批（approved），才能授予生产执行授权",
+            "code": "CONTENT_PLAN_NOT_APPROVED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "138",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"8a-xVbkvqu6dIZ0KzlXW6TdgnOkpCg\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        }
+      }
+    },
+    {
+      "id": "T2",
+      "name": "Gate 1: PATH_5_ABORT plan cannot be approved (409 CONTENT_PLAN_ABORTED)",
+      "passed": true,
+      "detail": "status=409, code=CONTENT_PLAN_ABORTED",
+      "evidence": {
+        "r2": {
+          "status": 409,
+          "data": {
+            "error": "当前 Content Plan 判定为 PATH_5_ABORT（不建议生产），禁止批准：素材价值不足，拒绝生产",
+            "code": "CONTENT_PLAN_ABORTED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "156",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"9c-wDKh3Xl8msiuMLFYZDEzjCyn8GQ\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        }
+      }
+    },
+    {
+      "id": "T3",
+      "name": "Gate 1 != Gate 2: Plan approval does NOT unlock execution (403 PRODUCTION_NOT_AUTHORIZED)",
+      "passed": true,
+      "detail": "approve=200, exec=403/PRODUCTION_NOT_AUTHORIZED, render=403/PRODUCTION_NOT_AUTHORIZED",
+      "evidence": {
+        "approval": {
+          "decision": "approved",
+          "decidedBy": "xiaoyu",
+          "decidedAt": "2027-01-02T07:20:17.756Z",
+          "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "note": "方向认可，暂不授权出片"
+        },
+        "r3Exec": {
+          "status": 403,
+          "data": {
+            "error": "后端生产执行授权门拦截：内容批准不等于生产执行授权，请先显式授予独立的生产执行授权",
+            "code": "PRODUCTION_NOT_AUTHORIZED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "170",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"aa-43X7ZwM0UOIQe9amoILXTpvOqCw\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        },
+        "r3Render": {
+          "status": 403,
+          "data": {
+            "error": "后端生产执行授权门拦截：内容批准不等于生产执行授权，请先显式授予独立的生产执行授权",
+            "code": "PRODUCTION_NOT_AUTHORIZED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "170",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"aa-43X7ZwM0UOIQe9amoILXTpvOqCw\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        }
+      }
+    },
+    {
+      "id": "T4",
+      "name": "Gate 2: Scope enforcement (openfilm_handoff_only blocks render with 403)",
+      "passed": true,
+      "detail": "auth=200, render=403/RENDER_SCOPE_NOT_AUTHORIZED",
+      "evidence": {
+        "auth": {
+          "authorized": true,
+          "authorizedBy": "xiaoyu",
+          "authorizedAt": "2027-01-02T07:20:17.774Z",
+          "scope": "openfilm_handoff_only",
+          "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+          "note": "仅允许交接，暂不允许渲染"
+        },
+        "r4Render": {
+          "status": 403,
+          "data": {
+            "error": "当前生产授权范围仅限 openfilm_handoff_only，未授权渲染成片（需 openfilm_handoff_and_render）",
+            "code": "RENDER_SCOPE_NOT_AUTHORIZED"
+          },
+          "headers": {
+            "connection": "keep-alive",
+            "content-length": "162",
+            "content-type": "application/json; charset=utf-8",
+            "date": "Sat, 02 Jan 2027 07:20:17 GMT",
+            "etag": "W/\"a2-JrUgyK2NFTdMC+GU4R67iCiwYBs\"",
+            "keep-alive": "timeout=5",
+            "x-powered-by": "Express"
+          }
+        }
+      }
+    },
+    {
+      "id": "T5",
+      "name": "Persistence & Restart Recovery: Fresh OS process recovers Gate 1 & Gate 2 intact",
+      "passed": true,
+      "detail": "approval=approved/xiaoyu, auth=true/openfilm_handoff_and_render",
+      "evidence": {
+        "parsedRestart": {
+          "approval": {
+            "decision": "approved",
+            "decidedBy": "xiaoyu",
+            "decidedAt": "2027-01-02T07:20:17.756Z",
+            "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "note": "方向认可，暂不授权出片"
+          },
+          "auth": {
+            "authorized": true,
+            "authorizedBy": "xiaoyu",
+            "authorizedAt": "2027-01-02T07:20:17.782Z",
+            "scope": "openfilm_handoff_and_render",
+            "sourcePlanId": "cplan_cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "sourcePipelineId": "cfp_test_526e2a67-ea20-4318-a9f6-ece3a8c5c1c0",
+            "note": null
+          }
+        }
+      }
+    },
+    {
+      "id": "T6",
+      "name": "Async Mid-Run Restart Recovery: Recovers to interrupted_by_restart without duplicate run",
+      "passed": true,
+      "detail": "status=interrupted_by_restart, steps=[{\"id\":\"vision\",\"status\":\"done\"},{\"id\":\"intelligence\",\"status\":\"failed\"},{\"id\":\"discovery\",\"status\":\"skipped\"}]",
+      "evidence": {
+        "recovered": {
+          "status": "interrupted_by_restart",
+          "steps": [
+            {
+              "id": "vision",
+              "status": "done"
+            },
+            {
+              "id": "intelligence",
+              "status": "failed"
+            },
+            {
+              "id": "discovery",
+              "status": "skipped"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "T7",
+      "name": "Stale/Tampered output.mp4 Protection & dotfiles:deny Serving",
+      "passed": true,
+      "detail": "valid=200 (video/mp4), stale/tampered=404 (OUTPUT_SIZE_CHANGED)",
+      "evidence": {
+        "validStatus": 200,
+        "staleStatus": 404,
+        "staleCode": "OUTPUT_SIZE_CHANGED"
+      }
+    },
+    {
+      "id": "T8",
+      "name": "OpenFilm Minimal Security Audit (pinned 1.0.0, shell:false, dotfiles:deny, auto defaults false)",
+      "passed": true,
+      "detail": "pinned=openfilm@1.0.0, noLatest=true, noShellTrue=true, noDotfilesAllow=true, defaultAutoOff=true"
+    },
+    {
+      "id": "T9",
+      "name": "Trend Signal Honesty Audit (all hardcoded/model trends explicitly labeled)",
+      "passed": true,
+      "detail": "hasNotice=true, allPriorsLabeled=true"
+    }
+  ]
+}

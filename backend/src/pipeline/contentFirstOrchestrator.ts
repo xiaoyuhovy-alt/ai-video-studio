@@ -68,13 +68,37 @@ export interface ContentFirstRunRequest {
   domainLabel?: string;
 }
 
+export interface ContentPlanApprovalRecord {
+  decision: 'approved' | 'rejected';
+  decidedBy: string;
+  decidedAt: string;
+  sourcePlanId: string;
+  sourcePipelineId: string;
+  note: string | null;
+}
+
+export type ProductionAuthorizationScope =
+  | 'openfilm_handoff_only'
+  | 'openfilm_handoff_and_render';
+
+export interface ProductionAuthorizationRecord {
+  authorized: true;
+  authorizedBy: string;
+  authorizedAt: string;
+  scope: ProductionAuthorizationScope;
+  sourcePlanId: string;
+  sourcePipelineId: string;
+  note: string | null;
+}
+
 export interface ContentFirstPipelineState {
   pipelineId: string;
   projectId: string;
-  status: 'running' | 'completed' | 'failed';
+  status: 'running' | 'completed' | 'failed' | 'interrupted_by_restart';
   createdAt: string;
   finishedAt: string | null;
   request: { humanContext: string[]; distributionGoal: unknown; domainLabel: string };
+  trendHonestyNotice: string;
   steps: PipelineStep[];
   outputs: {
     shotSummaries: Array<{ shotId: string; clipName: string; startSec: number; endSec: number; scene: string; subject: string; visualFocus: string }>;
@@ -93,6 +117,10 @@ export interface ContentFirstPipelineState {
     aborted: boolean;
     reason: string | null;
   };
+  /** Gate 1: Backend-persisted Content Plan approval (approval != production execution) */
+  contentPlanApproval?: ContentPlanApprovalRecord | null;
+  /** Gate 2: Independent, explicit, auditable production execution authorization */
+  productionAuthorization?: ProductionAuthorizationRecord | null;
   openfilmHandoff?: OpenFilmHandoffPackage | null;
   error: string | null;
 }
@@ -119,45 +147,48 @@ const STEP_ORDER: PipelineStepId[] = [
   'content_plan',
 ];
 
+export const TREND_HONESTY_NOTICE =
+  '趋势信号为模型估计，非真实市场趋势（model_estimated_hypothesis），不代表平台实时热度或外部验证数据。';
+
 /** Neutral, explicitly model-estimated trend priors (never presented as verified external data). */
 const DEFAULT_TREND_PRIORS: TrendSignalInput[] = [
   {
     id: 'prior_process_reveal',
     category: 'format_trend',
-    title: '过程揭秘 / 从无到有',
+    title: '过程揭秘 / 从无到有（模型估计，非真实市场趋势）',
     description: '展示一个事物如何被做出来或发生变化的过程型短视频',
     platform: '抖音/视频号/小红书',
     trendStrength: 60,
     saturationRisk: 55,
     trendSource: 'model_estimate',
     trendStrengthBasis: 'model_estimated_hypothesis',
-    trendEvidence: '模型先验估计，未经外部数据验证',
+    trendEvidence: '模型估计，非真实市场趋势（未经外部数据验证）',
     trendConfidence: 0.4,
   },
   {
     id: 'prior_before_after',
     category: 'format_trend',
-    title: '前后对比 / 状态变化',
+    title: '前后对比 / 状态变化（模型估计，非真实市场趋势）',
     description: '同一对象在操作前后出现可见变化',
     platform: '抖音/视频号/小红书',
     trendStrength: 60,
     saturationRisk: 60,
     trendSource: 'model_estimate',
     trendStrengthBasis: 'model_estimated_hypothesis',
-    trendEvidence: '模型先验估计，未经外部数据验证',
+    trendEvidence: '模型估计，非真实市场趋势（未经外部数据验证）',
     trendConfidence: 0.4,
   },
   {
     id: 'prior_real_moment',
     category: 'audience_conversation',
-    title: '真实瞬间 / 生活化记录',
+    title: '真实瞬间 / 生活化记录（模型估计，非真实市场趋势）',
     description: '未经摆拍的真实人物、动物或现场瞬间',
     platform: '抖音/视频号/小红书',
     trendStrength: 55,
     saturationRisk: 50,
     trendSource: 'model_estimate',
     trendStrengthBasis: 'model_estimated_hypothesis',
-    trendEvidence: '模型先验估计，未经外部数据验证',
+    trendEvidence: '模型估计，非真实市场趋势（未经外部数据验证）',
     trendConfidence: 0.4,
   },
 ];
@@ -192,7 +223,176 @@ export function getLatestPipeline(projectId: string): ContentFirstPipelineState 
   if (inMemory.has(id)) return inMemory.get(id)!;
   const f = path.join(dir, `${id}.json`);
   if (!fs.existsSync(f)) return null;
-  return JSON.parse(fs.readFileSync(f, 'utf8')) as ContentFirstPipelineState;
+  const loaded = JSON.parse(fs.readFileSync(f, 'utf8')) as ContentFirstPipelineState;
+  if (!loaded.trendHonestyNotice) {
+    loaded.trendHonestyNotice = TREND_HONESTY_NOTICE;
+  }
+  // Restart recovery: if a disk snapshot says `running` but this process is NOT running it,
+  // recover cleanly as `interrupted_by_restart` without re-triggering duplicate execution.
+  if (loaded.status === 'running' && runningByProject.get(projectId) !== loaded.pipelineId) {
+    loaded.status = 'interrupted_by_restart';
+    loaded.finishedAt = nowIso();
+    loaded.error = '后端进程重启导致异步任务中断；已安全恢复状态，未自动重复执行。';
+    for (const s of loaded.steps) {
+      if (s.status === 'running') {
+        s.status = 'failed';
+        s.error = '后端重启中断';
+        s.finishedAt = loaded.finishedAt;
+      } else if (s.status === 'pending') {
+        s.status = 'skipped';
+        s.note = '因重启中断未执行';
+      }
+    }
+    persist(loaded);
+  }
+  inMemory.set(loaded.pipelineId, loaded);
+  return loaded;
+}
+
+/**
+ * Gate 1: Backend-persisted Content Plan Approval.
+ * Strictly records approval/rejection of content direction ONLY.
+ * ZERO LLM calls, ZERO OpenFilm calls, ZERO render calls, ZERO cost.
+ */
+export function recordContentPlanApproval(params: {
+  projectId: string;
+  decision: 'approved' | 'rejected';
+  decidedBy: string;
+  note?: string | null;
+}): ContentFirstPipelineState {
+  const state = getLatestPipeline(params.projectId);
+  if (!state) {
+    throw Object.assign(new Error('尚未运行内容发现，无待审批的 Content Plan'), {
+      status: 404,
+      code: 'PIPELINE_NOT_FOUND',
+    });
+  }
+  if (state.status !== 'completed' || !state.outputs.contentPlan?.record) {
+    throw Object.assign(new Error('内容发现尚未完成或缺少 Content Plan，无法审批'), {
+      status: 409,
+      code: 'CONTENT_PLAN_NOT_READY',
+    });
+  }
+  if (params.decision === 'approved' && state.finalDecision.aborted) {
+    throw Object.assign(
+      new Error(`当前 Content Plan 判定为 PATH_5_ABORT（不建议生产），禁止批准：${state.finalDecision.reason || ''}`),
+      { status: 409, code: 'CONTENT_PLAN_ABORTED' }
+    );
+  }
+  const decidedBy = String(params.decidedBy || '').trim();
+  if (!decidedBy) {
+    throw Object.assign(new Error('decidedBy 必填（用于审计记录审批人）'), {
+      status: 400,
+      code: 'DECIDED_BY_REQUIRED',
+    });
+  }
+  state.contentPlanApproval = {
+    decision: params.decision,
+    decidedBy,
+    decidedAt: nowIso(),
+    sourcePlanId: state.outputs.contentPlan.record.planId,
+    sourcePipelineId: state.pipelineId,
+    note: params.note ? String(params.note).trim() : null,
+  };
+  if (params.decision === 'rejected') {
+    // Rejecting the plan revokes any prior production authorization
+    state.productionAuthorization = null;
+  }
+  persist(state);
+  return state;
+}
+
+/**
+ * Gate 2: Independent, Explicit, Auditable Production Execution Authorization.
+ * Requires Gate 1 (`contentPlanApproval.decision === 'approved'`).
+ * ZERO LLM calls, ZERO render calls, ZERO cost.
+ */
+export function recordProductionAuthorization(params: {
+  projectId: string;
+  authorizedBy: string;
+  scope: ProductionAuthorizationScope;
+  note?: string | null;
+}): ContentFirstPipelineState {
+  const state = getLatestPipeline(params.projectId);
+  if (!state) {
+    throw Object.assign(new Error('尚未运行内容发现'), {
+      status: 404,
+      code: 'PIPELINE_NOT_FOUND',
+    });
+  }
+  if (state.contentPlanApproval?.decision !== 'approved') {
+    throw Object.assign(
+      new Error('必须先完成第 3 步 Content Plan 审批（approved），才能授予生产执行授权'),
+      { status: 403, code: 'CONTENT_PLAN_NOT_APPROVED' }
+    );
+  }
+  if (state.finalDecision.aborted) {
+    throw Object.assign(new Error('PATH_5_ABORT 计划禁止授予生产执行授权'), {
+      status: 409,
+      code: 'CONTENT_PLAN_ABORTED',
+    });
+  }
+  const authorizedBy = String(params.authorizedBy || '').trim();
+  if (!authorizedBy) {
+    throw Object.assign(new Error('authorizedBy 必填（用于审计记录授权人）'), {
+      status: 400,
+      code: 'AUTHORIZED_BY_REQUIRED',
+    });
+  }
+  const scope: ProductionAuthorizationScope =
+    params.scope === 'openfilm_handoff_and_render'
+      ? 'openfilm_handoff_and_render'
+      : 'openfilm_handoff_only';
+  state.productionAuthorization = {
+    authorized: true,
+    authorizedBy,
+    authorizedAt: nowIso(),
+    scope,
+    sourcePlanId: state.contentPlanApproval.sourcePlanId,
+    sourcePipelineId: state.pipelineId,
+    note: params.note ? String(params.note).trim() : null,
+  };
+  persist(state);
+  return state;
+}
+
+/**
+ * Backend hard enforcement for both Gate 1 (Content Plan Approval) and Gate 2 (Production Authorization).
+ */
+export function assertProductionAuthorized(
+  state: ContentFirstPipelineState,
+  options?: { requireRenderScope?: boolean }
+): void {
+  if (state.finalDecision.aborted) {
+    throw Object.assign(new Error('当前 Content Plan 为 PATH_5_ABORT，拒绝任何生产执行'), {
+      status: 403,
+      code: 'CONTENT_PLAN_ABORTED',
+    });
+  }
+  if (state.contentPlanApproval?.decision !== 'approved') {
+    throw Object.assign(
+      new Error('后端审批门拦截：Content Plan 尚未获批（contentPlanApproval != approved），禁止进入剪辑或出片'),
+      { status: 403, code: 'CONTENT_PLAN_NOT_APPROVED' }
+    );
+  }
+  if (
+    !state.productionAuthorization?.authorized ||
+    state.productionAuthorization.sourcePipelineId !== state.pipelineId
+  ) {
+    throw Object.assign(
+      new Error('后端生产执行授权门拦截：内容批准不等于生产执行授权，请先显式授予独立的生产执行授权'),
+      { status: 403, code: 'PRODUCTION_NOT_AUTHORIZED' }
+    );
+  }
+  if (
+    options?.requireRenderScope &&
+    state.productionAuthorization.scope !== 'openfilm_handoff_and_render'
+  ) {
+    throw Object.assign(
+      new Error('当前生产授权范围仅限 openfilm_handoff_only，未授权渲染成片（需 openfilm_handoff_and_render）'),
+      { status: 403, code: 'RENDER_SCOPE_NOT_AUTHORIZED' }
+    );
+  }
 }
 
 function step(state: ContentFirstPipelineState, id: PipelineStepId): PipelineStep {
@@ -447,6 +647,7 @@ export function startContentFirstPipeline(req: ContentFirstRunRequest): ContentF
       distributionGoal: req.distributionGoal ?? null,
       domainLabel: req.domainLabel?.trim() || project.name,
     },
+    trendHonestyNotice: TREND_HONESTY_NOTICE,
     steps: STEP_ORDER.map((id) => ({
       id,
       label: STEP_LABELS[id],
@@ -469,6 +670,9 @@ export function startContentFirstPipeline(req: ContentFirstRunRequest): ContentF
       contentPlan: null,
     },
     finalDecision: { winnerPath: null, aborted: false, reason: null },
+    contentPlanApproval: null,
+    productionAuthorization: null,
+    openfilmHandoff: null,
     error: null,
   };
   runningByProject.set(project.id, state.pipelineId);

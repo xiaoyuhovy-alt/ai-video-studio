@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2027-01-02T07:18:48.645Z",
+  "liangpiFourStep": {
+    "projectId": "proj_bce210b7-467",
+    "assetFile": "56361f9384d13c552c6fc123e0365efd.mp4",
+    "pipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+    "createdAt": "2027-01-02T06:54:03.831Z",
+    "finishedAt": "2027-01-02T07:01:44.505Z",
+    "step1_discovery": {
+      "status": "PASS",
+      "trendHonestyNotice": "趋势信号为模型估计，非真实市场趋势（model_estimated_hypothesis），不代表平台实时热度或外部验证数据。",
+      "allTrendsModelEstimated": true,
+      "shotCount": 1,
+      "momentsCount": 2,
+      "moments": [
+        {
+          "id": "m01",
+          "title": "筷子夹面入口瞬间，女性微眯眼+嘴角微扬的即刻满足感",
+          "level": "L1",
+          "range": "1.5–4.8"
+        },
+        {
+          "id": "m02",
+          "title": "手持抖动+虚化杂乱背景，强化‘工地间隙真实一餐’的纪实语境",
+          "level": "L1",
+          "range": "1.5–4.8"
+        }
+      ],
+      "discoveryOpportunitiesCount": 2,
+      "synthesisVerdict": "NO_ELIGIBLE_COMPOSITE",
+      "rejectedPseudoCount": 3,
+      "designTriggerVerdict": "TRIGGER_CONTENT_DESIGN",
+      "designedEventsCount": 3
+    },
+    "step2_direction": {
+      "status": "PASS",
+      "baselineWinner": "PATH_1_ATOMIC",
+      "goalFitWinner": "PATH_1_ATOMIC",
+      "finalDecision": {
+        "winnerPath": "PATH_1_ATOMIC",
+        "aborted": false,
+        "reason": "零补拍与高确定性前提下，PATH_1_ATOMIC 有效内容回报为 medium（goalFit=partial_fit），满足当前发布目标。"
+      },
+      "reproducibleOnIdenticalInput": true
+    },
+    "step3_approval": {
+      "status": "PASS",
+      "directApproveOpenFilmBeforeGate1": "403 CONTENT_PLAN_NOT_APPROVED",
+      "directApproveOpenFilmAfterGate1BeforeGate2": "403 PRODUCTION_NOT_AUTHORIZED",
+      "contentPlanApproval": {
+        "decision": "approved",
+        "decidedBy": "xiaoyu_acceptance",
+        "decidedAt": "2027-01-02T07:01:45.068Z",
+        "sourcePlanId": "cplan_827e8f6c-e4c3-429a-aab9-ab8bc3868f50",
+        "sourcePipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+        "note": "凉皮擀面皮四步验收批准方向"
+      },
+      "crossProcessRestartRecovered": true
+    },
+    "step4_production": {
+      "status": "PASS",
+      "productionAuthorization": {
+        "authorized": true,
+        "authorizedBy": "xiaoyu_acceptance",
+        "authorizedAt": "2027-01-02T07:01:45.520Z",
+        "scope": "openfilm_handoff_and_render",
+        "sourcePlanId": "cplan_827e8f6c-e4c3-429a-aab9-ab8bc3868f50",
+        "sourcePipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+        "note": "凉皮擀面皮四步验收显式生产执行授权"
+      },
+      "handoffId": "ofh_1798873367518",
+      "autoRenderDefaultOffVerified": true,
+      "openfilmProjectDir": "C:\\Users\\zhangpengfei\\.gemini\\antigravity\\scratch\\ai-video-studio\\data\\content_first\\proj_bce210b7-467\\openfilm\\ofh_1798873367518",
+      "openfilmFilmHtmlPath": "C:\\Users\\zhangpengfei\\.gemini\\antigravity\\scratch\\ai-video-studio\\data\\content_first\\proj_bce210b7-467\\openfilm\\ofh_1798873367518\\film.html",
+      "openfilmPromptPath": "C:\\Users\\zhangpengfei\\.gemini\\antigravity\\scratch\\ai-video-studio\\data\\content_first\\proj_bce210b7-467\\openfilm\\ofh_1798873367518\\OPENFILM_EDIT_PROMPT.md",
+      "renderOutput": {
+        "handoffId": "ofh_1798873367518",
+        "outputMp4Path": "C:\\Users\\zhangpengfei\\.gemini\\antigravity\\scratch\\ai-video-studio\\data\\content_first\\proj_bce210b7-467\\openfilm\\ofh_1798873367518\\output.mp4",
+        "outputMp4Url": "/api/projects/proj_bce210b7-467/content-first/openfilm/output.mp4?hid=ofh_1798873367518&sha=d5617ff9fa30",
+        "sha256": "d5617ff9fa30b809dedb5f0f082bf6ea1507494233e75f42218fd2340f31efa9",
+        "sizeBytes": 5507003,
+        "mtimeMs": 1798873426633,
+        "renderedAt": "2027-01-02T07:03:54.763Z",
+        "reviewSummary": "→ output.mp4\n  99 frames · 3.3s at 30 fps · 1080×1920 · 1 worker · h264_amf · 28.2 s\n  90 of them composed by ffmpeg, the pages over them drawn 11 times\noutput.mp4  1080×1920 · 3.3s · 30 fps · h264 · 1 audio track (aac) · 99 video frames decoded · includes --full\n♪ delivered audio  -42.0 LUFS integrated · true peak -24.2 dBTP · LRA 20.1 LU · 2 ch · 48000 Hz\n♪ Max short-term LUFS per 3s from 0s: -42 -42\n✓ every frame watched at 30 fps: no white flash, jumping frame, still picture or black\n→ .openfilm\\cache\\look\\sheets\\4dc7f5d907f77f5bd83293978bb13686\\output-0-3.3s.jpg\n  frames  #1 0s · #2 0.3s · #3 0.6s · #4 0.9s · #5 1.2s · #6 1.5s · #7 1.77s · #8 2.07s · #9 2.37s · #10 2.67s · #11 2.97s · #12 3.27s\n\nStarting OpenFilm Studio…\nStudio   http://127.0.0.1:4747/open?key=8e368fa186bbdd5d19d22ac973aa94df125c290d1e7fa461&to=%2Fprojects%2FUdYDobqDQHAF\n  rendering 99 frames with 1 browser…\n  10/99 frames · about 3 s left\n  20/99 frames · about 5 s left\n  30/99 frames · about 4 s left\n  40/99 frames · about 6 s left\n  50/99 frames · about 5 s left\n  60/99 frames · about 4 s left\n  70/99 frames · about 3 s left\n  80/99 frames · about 2 s left\n  90/99 frames · about 1 s left\nChecking the delivered frames and audio…\n  watching every frame (0s–end)…"
+      },
+      "mp4Exists": true,
+      "sha256Verified": true,
+      "streamHttpStatus": 200,
+      "ffprobe": {
+        "ok": true,
+        "durationSec": 3.3,
+        "sizeBytes": 5507003,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "hasAudio": true,
+        "audioCodec": "aac"
+      }
+    }
+  },
+  "threeCategoryQuality": {
+    "life_liangpi": {
+      "projectId": "proj_bce210b7-467",
+      "sourceAsset": "56361f9384d13c552c6fc123e0365efd.mp4",
+      "pipelineId": "cfp_0b24d040-9e7b-4661-b77f-dd7593899ec9",
+      "momentsCount": 2,
+      "synthesisVerdict": "NO_ELIGIBLE_COMPOSITE",
+      "baselineWinner": "PATH_1_ATOMIC",
+      "goalFitWinner": "PATH_1_ATOMIC",
+      "reason": "零补拍与高确定性前提下，PATH_1_ATOMIC 有效内容回报为 medium（goalFit=partial_fit），满足当前发布目标。"
+    },
+    "industrial_carport": {
+      "projectId": "proj_417a832c-422",
+      "pipelineId": "cfp_d833e754-d010-42c3-9fe8-e00ddc1893b7",
+      "status": "completed",
+      "shotsCount": 8,
+      "momentsCount": 5,
+      "synthesisVerdict": "NO_ELIGIBLE_COMPOSITE",
+      "eligibleComposites": 0,
+      "baselineWinner": "PATH_1_ATOMIC",
+      "reason": "Baseline 模式（Goal-Fit 关闭）：PATH_1_ATOMIC 在零补拍与高确定性下基础回报为 high。"
+    },
+    "weak_single_static_real": {
+      "sourceAsset": "IMG_0004.mp4",
+      "pipelineId": "cfp_5231d677-5d35-42eb-9dae-f4c3a353f7b9",
+      "status": "completed",
+      "shotsCount": 1,
+      "momentsCount": 1,
+      "synthesisVerdict": "NO_ELIGIBLE_COMPOSITE",
+      "designTriggerVerdict": "TRIGGER_CONTENT_DESIGN",
+      "baselineWinner": "PATH_1_ATOMIC",
+      "reason": "Baseline 模式（Goal-Fit 关闭）：PATH_1_ATOMIC 在零补拍与高确定性下基础回报为 medium。"
+    }
+  }
+}

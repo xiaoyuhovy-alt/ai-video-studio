@@ -8,11 +8,27 @@ interface Step { id: string; label: string; status: StepStatus; note: string | n
 type Any = any;
 export interface ContentFirstPipeline {
   pipelineId: string;
-  status: 'running' | 'completed' | 'failed';
+  status: 'running' | 'completed' | 'failed' | 'interrupted_by_restart';
   createdAt: string;
+  trendHonestyNotice?: string;
   steps: Step[];
   outputs: Any;
   finalDecision: { winnerPath: string | null; aborted: boolean; reason: string | null };
+  contentPlanApproval?: {
+    decision: 'approved' | 'rejected';
+    decidedBy: string;
+    decidedAt: string;
+    sourcePlanId: string;
+    note: string | null;
+  } | null;
+  productionAuthorization?: {
+    authorized: true;
+    authorizedBy: string;
+    authorizedAt: string;
+    scope: 'openfilm_handoff_only' | 'openfilm_handoff_and_render';
+    sourcePlanId: string;
+    note: string | null;
+  } | null;
   openfilmHandoff?: Any;
   error: string | null;
 }
@@ -93,20 +109,20 @@ const Tag = ({ children, tone = 'zinc' }: { children: React.ReactNode; tone?: 'z
 
 export function ContentFirstPanel({
   projectId,
-  planDecision,
   approvingOpenFilm,
   approveError,
   onPipelineChange,
-  onApprovePlan,
-  onRejectPlan,
+  onRecordApproval,
+  onRecordAuthorization,
+  onExecuteOpenFilm,
 }: {
   projectId: string;
-  planDecision?: 'pending' | 'approved' | 'rejected';
   approvingOpenFilm?: boolean;
   approveError?: string | null;
   onPipelineChange?: (p: ContentFirstPipeline | null) => void;
-  onApprovePlan?: (p: ContentFirstPipeline) => void;
-  onRejectPlan?: () => void;
+  onRecordApproval?: (decision: 'approved' | 'rejected') => Promise<void>;
+  onRecordAuthorization?: (scope: 'openfilm_handoff_only' | 'openfilm_handoff_and_render') => Promise<void>;
+  onExecuteOpenFilm?: (opts: { autoAiEdit: boolean; autoRender: boolean }) => Promise<void>;
 }) {
   const [pipeline, setPipeline] = useState<ContentFirstPipeline | null>(null);
   const [starting, setStarting] = useState(false);
@@ -259,6 +275,9 @@ export function ContentFirstPanel({
 
       {intel && (
         <Section title="② 看到了什么（真实看点）" count={intel.topInterestingMoments?.length} defaultOpen>
+          <div className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[10px] text-sky-200">
+            {pipeline?.trendHonestyNotice || '趋势信号为模型估计，非真实市场趋势（model_estimated_hypothesis）。'}
+          </div>
           {intel.topInterestingMoments?.map((m: Any) => (
             <div key={m.id} className="border-b border-zinc-800/60 pb-1.5">
               <div className="font-medium text-zinc-100">{m.momentTitle} <Tag>{m.evidenceLevel}</Tag> <Tag tone="sky">{m.clipName} {m.timeRangeSec}</Tag></div>
@@ -401,35 +420,70 @@ export function ContentFirstPanel({
             </div>
           )}
           {pipeline && !pipeline.finalDecision.aborted && (
-            <div className="space-y-1.5 pt-1.5">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={approvingOpenFilm}
-                  onClick={() => onApprovePlan?.(pipeline)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-medium text-white transition-colors"
-                >
-                  {approvingOpenFilm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {approvingOpenFilm
-                    ? 'AI 正在用 OpenFilm 自动剪辑并出片（约 1–2 分钟）…'
-                    : planDecision === 'approved' || pipeline.openfilmHandoff
-                      ? '✓ 已由 OpenFilm 剪辑出片（重新剪辑）'
-                      : '批准 Content Plan，AI 自动用 OpenFilm 剪辑出片'}
-                </button>
-                <button
-                  type="button"
-                  disabled={approvingOpenFilm}
-                  onClick={() => onRejectPlan?.()}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 transition-colors"
-                >
-                  放弃
-                </button>
+            <div className="space-y-2 pt-2 border-t border-zinc-800/80">
+              {/* Gate 1: Content Plan Approval (0 cost, backend-persisted) */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-semibold text-zinc-400">第 3 步 · Content Plan 审批（仅确认内容方向，不触发剪辑/渲染，零成本）</div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={approvingOpenFilm}
+                    onClick={() => void onRecordApproval?.('approved')}
+                    className="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-medium text-white transition-colors"
+                  >
+                    {pipeline.contentPlanApproval?.decision === 'approved' ? '✓ 已批准 Content Plan' : '批准 Content Plan'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={approvingOpenFilm}
+                    onClick={() => void onRecordApproval?.('rejected')}
+                    className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 transition-colors"
+                  >
+                    拒绝/放弃
+                  </button>
+                </div>
+                {pipeline.contentPlanApproval && (
+                  <div className="text-[10px] text-zinc-400">
+                    审批记录：{pipeline.contentPlanApproval.decision} · {pipeline.contentPlanApproval.decidedBy} · {pipeline.contentPlanApproval.decidedAt}
+                  </div>
+                )}
               </div>
+
+              {/* Gate 2: Independent Production Execution Authorization (only after Gate 1 approved) */}
+              {pipeline.contentPlanApproval?.decision === 'approved' && (
+                <div className="space-y-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/5 p-2">
+                  <div className="text-[10px] font-semibold text-indigo-300">
+                    第 4 步前置 · 生产执行授权（与内容批准独立，显式授权后才允许产生剪辑/渲染成本）
+                  </div>
+                  {!pipeline.productionAuthorization?.authorized ? (
+                    <button
+                      type="button"
+                      disabled={approvingOpenFilm}
+                      onClick={() => void onRecordAuthorization?.('openfilm_handoff_and_render')}
+                      className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-medium text-white"
+                    >
+                      显式授予生产执行授权（允许 OpenFilm 交接与渲染）
+                    </button>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] text-emerald-300">
+                        ✓ 已授权：{pipeline.productionAuthorization.scope} · {pipeline.productionAuthorization.authorizedBy} · {pipeline.productionAuthorization.authorizedAt}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={approvingOpenFilm}
+                        onClick={() => void onExecuteOpenFilm?.({ autoAiEdit: false, autoRender: false })}
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-medium text-white"
+                      >
+                        {approvingOpenFilm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {approvingOpenFilm ? '正在生成 OpenFilm 交接包…' : '执行 OpenFilm 交接（默认不自动渲染）'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
               {approveError && <div className="text-[11px] text-rose-400">{approveError}</div>}
             </div>
-          )}
-          {planDecision === 'rejected' && (
-            <div className="text-[11px] text-rose-300">你已放弃本次生产，可修改背景/目标后重新分析。</div>
           )}
           <details className="pt-1">
             <summary className="cursor-pointer text-[10px] text-zinc-500">查看完整 Content Plan JSON（含证据追溯）</summary>
