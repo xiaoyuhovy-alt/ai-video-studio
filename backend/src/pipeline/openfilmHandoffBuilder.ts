@@ -38,6 +38,10 @@ import type {
 } from '../../../shared/types.js';
 import type { ContentIntelligenceReport } from '../intelligence/types.js';
 import type { ContentFirstPipelineState } from './contentFirstOrchestrator.js';
+import {
+  runOpenFilmAiEditor,
+  type OpenFilmAiEditResult,
+} from './openfilmAiEditor.js';
 
 export interface OpenFilmRenderOutput {
   outputMp4Path: string;
@@ -62,6 +66,7 @@ export interface OpenFilmHandoffPackage {
   openfilmCompile: OpenFilmCompileResult;
   /** Full, copy-ready, OpenFilm-native detailed editing prompt (Markdown) */
   openfilmPromptMarkdown: string;
+  aiEditResult?: OpenFilmAiEditResult | null;
   renderOutput?: OpenFilmRenderOutput | null;
   studioUrl?: string | null;
 }
@@ -436,6 +441,8 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
   width?: number;
   height?: number;
   fps?: number;
+  autoAiEdit?: boolean;
+  autoRender?: boolean;
 }): Promise<OpenFilmHandoffPackage> {
   const { projectId, pipeline } = params;
   const project = getProject(projectId);
@@ -556,6 +563,23 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
   const openfilmPromptPath = path.join(openfilmProjectDir, 'OPENFILM_EDIT_PROMPT.md');
   fs.writeFileSync(openfilmPromptPath, openfilmPromptMarkdown, 'utf8');
 
+  // Step F: OpenFilm AI Editing Executor (hands OPENFILM_EDIT_PROMPT.md to LLM to author film.html/pages/captions + verify via --check)
+  let aiEditResult: OpenFilmAiEditResult | null = null;
+  if (params.autoAiEdit !== false) {
+    const assetDurationsByRelPath: Record<string, number> = {};
+    for (const tr of openfilmCompile.shotsTrace) {
+      const a = assets.find((x) => x.id === tr.assetId);
+      assetDurationsByRelPath[tr.assetRelativePath] = Number(a?.durationSec || tr.plannedSourceEnd || 30);
+    }
+    aiEditResult = await runOpenFilmAiEditor({
+      openfilmProjectDir,
+      openfilmPromptMarkdown,
+      compileResult: openfilmCompile,
+      target,
+      assetDurationsByRelPath,
+    });
+  }
+
   // Also persist a handoff summary JSON beside film.html
   const pkg: OpenFilmHandoffPackage = {
     handoffId,
@@ -572,7 +596,19 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
     openfilmPromptPath,
     openfilmCompile,
     openfilmPromptMarkdown,
+    aiEditResult,
+    renderOutput: null,
+    studioUrl: null,
   };
+
+  // Step G: Automatically render MP4 via OpenFilm so user sees the finished cut immediately
+  if (params.autoRender !== false) {
+    pkg.renderOutput = await renderHandoffWithOpenFilm({
+      projectId,
+      handoff: pkg,
+    });
+  }
+
   fs.writeFileSync(
     path.join(openfilmProjectDir, 'openfilm_handoff.json'),
     JSON.stringify(pkg, null, 2),

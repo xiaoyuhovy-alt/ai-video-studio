@@ -66,6 +66,8 @@ contentFirstRouter.post('/projects/:projectId/content-first/approve-openfilm', a
       width?: number;
       height?: number;
       fps?: number;
+      autoAiEdit?: boolean;
+      autoRender?: boolean;
     };
     const handoff = await runApprovedPlanToOpenFilmHandoff({
       projectId,
@@ -74,6 +76,8 @@ contentFirstRouter.post('/projects/:projectId/content-first/approve-openfilm', a
       width: typeof body.width === 'number' ? body.width : undefined,
       height: typeof body.height === 'number' ? body.height : undefined,
       fps: typeof body.fps === 'number' ? body.fps : undefined,
+      autoAiEdit: body.autoAiEdit !== false,
+      autoRender: body.autoRender !== false,
     });
     state.openfilmHandoff = handoff;
     persistPipelineState(state);

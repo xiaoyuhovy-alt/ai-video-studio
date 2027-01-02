@@ -259,7 +259,9 @@ export function DirectorPanel({
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-2 text-[11px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-emerald-200">
-                  OpenFilm 剪辑提示词与交接包已就绪
+                  {handoff.aiEditResult?.status === 'AI_EDITED_VERIFIED'
+                    ? 'OpenFilm AI 已完成剪辑并校验通过'
+                    : 'OpenFilm 剪辑交接包已就绪'}
                 </span>
                 <button
                   type="button"
@@ -278,6 +280,25 @@ export function DirectorPanel({
                 <div className="mt-0.5 break-all text-zinc-400"><strong>OpenFilm 目录：</strong>{handoff.openfilmProjectDir}</div>
                 <div className="mt-0.5 break-all text-zinc-400"><strong>提示词文件：</strong>{handoff.openfilmPromptPath}</div>
               </div>
+              {handoff.aiEditResult && (
+                <div className="rounded-lg border border-emerald-500/30 bg-zinc-950/70 p-2 space-y-1 text-[11px]">
+                  <div className="font-semibold text-emerald-300">
+                    AI 剪辑执行说明（{handoff.aiEditResult.status}
+                    {handoff.aiEditResult.repaired ? ' · 自动修复通过' : ''}）
+                  </div>
+                  <div className="text-zinc-200 leading-relaxed">{handoff.aiEditResult.editSummary}</div>
+                  {handoff.aiEditResult.filesWritten?.length > 0 && (
+                    <div className="text-[10px] text-zinc-400">
+                      已生成工程文件：{handoff.aiEditResult.filesWritten.join(' · ')}
+                    </div>
+                  )}
+                  {handoff.aiEditResult.fallbackReason && (
+                    <div className="text-[10px] text-amber-300">
+                      回退原因：{handoff.aiEditResult.fallbackReason}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -307,7 +328,7 @@ export function DirectorPanel({
                   onClick={() => void handleApproveToOpenFilm()}
                   className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-300"
                 >
-                  {approvingOpenFilm ? '重新生成中…' : '重新生成提示词'}
+                  {approvingOpenFilm ? 'AI 自动剪辑并出片中…' : '重新让 AI 用 OpenFilm 剪辑出片'}
                 </button>
               </div>
               {handoff.studioUrl && (

@@ -411,10 +411,10 @@ export function ContentFirstPanel({
                 >
                   {approvingOpenFilm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {approvingOpenFilm
-                    ? '正在整理 OpenFilm 剪辑提示词…'
+                    ? 'AI 正在用 OpenFilm 自动剪辑并出片（约 1–2 分钟）…'
                     : planDecision === 'approved' || pipeline.openfilmHandoff
-                      ? '✓ 已交接 OpenFilm（查看/重新生成）'
-                      : '批准 Content Plan，交接 OpenFilm'}
+                      ? '✓ 已由 OpenFilm 剪辑出片（重新剪辑）'
+                      : '批准 Content Plan，AI 自动用 OpenFilm 剪辑出片'}
                 </button>
                 <button
                   type="button"
