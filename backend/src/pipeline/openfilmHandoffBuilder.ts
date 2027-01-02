@@ -12,6 +12,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { DATA_DIR, STORAGE_DIR } from '../config.js';
 import { getProject, listAssets, listShotsByProject } from '../db/database.js';
 import { generateContentStrategyV2 } from '../strategy/contentStrategyEngine.js';
@@ -37,6 +39,13 @@ import type {
 import type { ContentIntelligenceReport } from '../intelligence/types.js';
 import type { ContentFirstPipelineState } from './contentFirstOrchestrator.js';
 
+export interface OpenFilmRenderOutput {
+  outputMp4Path: string;
+  outputMp4Url: string;
+  renderedAt: string;
+  reviewSummary: string;
+}
+
 export interface OpenFilmHandoffPackage {
   handoffId: string;
   projectId: string;
@@ -53,6 +62,8 @@ export interface OpenFilmHandoffPackage {
   openfilmCompile: OpenFilmCompileResult;
   /** Full, copy-ready, OpenFilm-native detailed editing prompt (Markdown) */
   openfilmPromptMarkdown: string;
+  renderOutput?: OpenFilmRenderOutput | null;
+  studioUrl?: string | null;
 }
 
 const VALID_ROLES = new Set<EditPlanRole>([
@@ -520,6 +531,15 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
     projectDir: openfilmProjectDir,
   });
 
+  // Step D2: Enrich film.html with OpenFilm-native Hook title page, WebVTT caption track, and smooth ending fade
+  enrichOpenFilmProjectWithPackaging({
+    openfilmProjectDir,
+    target,
+    strategy,
+    viewerCopy,
+    compileResult: openfilmCompile,
+  });
+
   // Step E: Build & persist the comprehensive OpenFilm-native Editing Prompt
   const openfilmPromptMarkdown = buildOpenFilmEditingPrompt({
     projectName: project.name,
@@ -560,4 +580,287 @@ export async function runApprovedPlanToOpenFilmHandoff(params: {
   );
 
   return pkg;
+}
+
+const execFileAsync = promisify(execFile);
+const NPX_BIN = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+function formatVttTime(sec: number): string {
+  const s = Math.max(0, sec);
+  const hh = Math.floor(s / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  const ss = Math.floor(s % 60);
+  const ms = Math.round((s - Math.floor(s)) * 1000);
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function enrichOpenFilmProjectWithPackaging(params: {
+  openfilmProjectDir: string;
+  target: RenderTargetSpec;
+  strategy: ContentStrategy;
+  viewerCopy: ViewerCopyPlan;
+  compileResult: OpenFilmCompileResult;
+}): void {
+  const { openfilmProjectDir, target, strategy, viewerCopy, compileResult } = params;
+  const totalDur = Math.max(0.5, compileResult.totalDurationSec);
+  const firstShotDur = compileResult.shotsTrace[0]?.plannedDuration ?? totalDur;
+  const hookDur = Math.min(totalDur, Math.max(1.5, Math.min(firstShotDur, 4.0)));
+  const hookText = (strategy.communicationArc.hook.viewerQuestionTriggered || '').trim();
+
+  let hasHookPage = false;
+  if (hookText) {
+    const pagesDir = path.join(openfilmProjectDir, 'pages');
+    fs.mkdirSync(pagesDir, { recursive: true });
+    const hookHtml = `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=${target.width}, height=${target.height}">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: ${target.width}px;
+      height: ${target.height}px;
+      background: transparent;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    .hook-wrap {
+      position: absolute;
+      top: ${Math.round(target.height * 0.15)}px;
+      left: 64px;
+      right: 140px;
+      display: flex;
+      justify-content: flex-start;
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    .hook-pill {
+      display: inline-block;
+      background: rgba(12, 14, 18, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 20px 30px;
+      color: #ffffff;
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div id="hook" class="hook-wrap"><div class="hook-pill">${escapeHtml(hookText)}</div></div>
+  <script>
+    const el = document.getElementById('hook');
+    function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+    window.film = {
+      duration: ${hookDur},
+      frame(t) {
+        const fadeIn = clamp01(t / 0.25);
+        const fadeOut = clamp01((${hookDur} - t) / 0.4);
+        const alpha = Math.min(fadeIn, fadeOut);
+        el.style.opacity = String(alpha);
+        el.style.transform = 'translateY(' + ((1 - fadeIn) * 16).toFixed(2) + 'px)';
+      }
+    };
+  </script>
+</body>
+</html>
+`;
+    fs.writeFileSync(path.join(pagesDir, 'hook_title.html'), hookHtml, 'utf8');
+    hasHookPage = true;
+  }
+
+  // Build WebVTT captions from approved shot-scoped Viewer Copy cues
+  const cueByShotKey = new Map(
+    viewerCopy.cues.map((c) => [
+      `${c.targetShotId}@${Math.round(c.sourceStart * 1000) / 1000}-${Math.round(c.sourceEnd * 1000) / 1000}`,
+      c,
+    ])
+  );
+  const vttBlocks: string[] = [];
+  let cueIdx = 1;
+  for (const tr of compileResult.shotsTrace) {
+    const key = `${tr.shotId}@${Math.round(tr.plannedSourceStart * 1000) / 1000}-${Math.round(tr.plannedSourceEnd * 1000) / 1000}`;
+    const cue = cueByShotKey.get(key);
+    if (cue && cue.approved && cue.text && cue.text.trim()) {
+      const start = tr.plannedTimelineStart + Math.min(0.15, tr.plannedDuration * 0.1);
+      const end = tr.plannedTimelineEnd - Math.min(0.15, tr.plannedDuration * 0.1);
+      if (end > start + 0.1) {
+        vttBlocks.push(
+          `c${cueIdx++}\n${formatVttTime(start)} --> ${formatVttTime(end)} line:74% align:center\n${cue.text.trim()}`
+        );
+      }
+    }
+  }
+
+  let hasCaptions = false;
+  if (vttBlocks.length > 0) {
+    const capDir = path.join(openfilmProjectDir, 'captions');
+    fs.mkdirSync(capDir, { recursive: true });
+    const vtt = [
+      'WEBVTT',
+      '',
+      'STYLE',
+      '::cue {',
+      '  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;',
+      '  font-size: 42px;',
+      '  font-weight: 600;',
+      '  color: #ffffff;',
+      '  background-color: rgba(10, 12, 16, 0.72);',
+      '  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);',
+      '}',
+      '',
+      ...vttBlocks.flatMap((b) => [b, '']),
+    ].join('\n');
+    fs.writeFileSync(path.join(capDir, 'zh.vtt'), vtt, 'utf8');
+    hasCaptions = true;
+  }
+
+  // Rewrite film.html with top-down OpenFilm <section> tracks and smooth ending fade on last shot
+  const videoLines = compileResult.shotsTrace.map((tr, idx) => {
+    const isLast = idx === compileResult.shotsTrace.length - 1;
+    const styleStr = `left: ${tr.cssBox.leftPx}px; top: ${tr.cssBox.topPx}px; width: ${tr.cssBox.widthPx}px; height: ${tr.cssBox.heightPx}px; object-fit: ${tr.cssBox.objectFit}; object-position: ${tr.cssBox.objectPosition}`;
+    const fadeAttr = isLast && tr.plannedDuration >= 1.0 ? ` overrides='[{"fade":[0,0.4]}]'` : '';
+    return `    <video id="${tr.elementId}" src="${tr.compiledSrc}" at="${tr.compiledAt}" volume="${tr.ambientVolumeLinear}"${fadeAttr} style="${styleStr}"></video>`;
+  });
+
+  const sections: string[] = [];
+  if (hasHookPage) {
+    sections.push(
+      `  <section>\n    <iframe id="hook_title" src="pages/hook_title.html#t=0,${hookDur}" at="0" style="left: 0px; top: 0px; width: ${target.width}px; height: ${target.height}px; border: 0; background: transparent"></iframe>\n  </section>`
+    );
+  }
+  if (hasCaptions) {
+    sections.push(`  <section>\n    <track kind="captions" src="captions/zh.vtt" label="中文">\n  </section>`);
+  }
+  sections.push(`  <section>\n${videoLines.join('\n')}\n  </section>`);
+
+  const filmHtml = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=${target.width}, height=${target.height}">
+</head>
+<body>
+${sections.join('\n')}
+</body>
+</html>
+`;
+  fs.writeFileSync(path.join(openfilmProjectDir, 'film.html'), filmHtml, 'utf8');
+}
+
+export async function renderHandoffWithOpenFilm(params: {
+  projectId: string;
+  handoff: OpenFilmHandoffPackage;
+}): Promise<OpenFilmRenderOutput> {
+  const { projectId, handoff } = params;
+  const cwd = handoff.openfilmProjectDir;
+  if (!fs.existsSync(path.join(cwd, 'film.html'))) {
+    throw Object.assign(new Error('OpenFilm film.html 不存在，请先重新生成交接包'), { status: 404 });
+  }
+
+  const fps = handoff.targetSpec?.fps || 30;
+  // 1. Format check
+  await execFileAsync(NPX_BIN, ['-y', 'openfilm@latest', 'film', 'look', '--check'], {
+    cwd,
+    shell: process.platform === 'win32',
+    timeout: 60_000,
+    maxBuffer: 4 * 1024 * 1024,
+  });
+
+  // 2. Render + review
+  const { stdout, stderr } = await execFileAsync(
+    NPX_BIN,
+    ['-y', 'openfilm@latest', 'film', 'render', '--fps', String(fps), '--out', 'output.mp4', '--review'],
+    {
+      cwd,
+      shell: process.platform === 'win32',
+      timeout: 10 * 60_000,
+      maxBuffer: 8 * 1024 * 1024,
+    }
+  );
+
+  const outputMp4Path = path.join(cwd, 'output.mp4');
+  if (!fs.existsSync(outputMp4Path)) {
+    throw new Error(`OpenFilm 渲染未生成 output.mp4：${stderr || stdout}`);
+  }
+
+  const reviewSummary = `${stdout}\n${stderr}`.trim().slice(-2000);
+  return {
+    outputMp4Path,
+    outputMp4Url: `/api/projects/${projectId}/content-first/openfilm/output.mp4?t=${Date.now()}`,
+    renderedAt: new Date().toISOString(),
+    reviewSummary,
+  };
+}
+
+const activeStudioByDir = new Map<string, string>();
+
+export async function openHandoffInOpenFilmStudio(
+  openfilmProjectDir: string
+): Promise<{ studioUrl: string }> {
+  if (!fs.existsSync(path.join(openfilmProjectDir, 'film.html'))) {
+    throw Object.assign(new Error('OpenFilm film.html 不存在'), { status: 404 });
+  }
+  const existing = activeStudioByDir.get(openfilmProjectDir);
+  if (existing) return { studioUrl: existing };
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(NPX_BIN, ['-y', 'openfilm@latest', 'open', '.'], {
+      cwd: openfilmProjectDir,
+      shell: process.platform === 'win32',
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.unref();
+
+    let buf = '';
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(`启动 OpenFilm Studio 超时：${buf.slice(-400)}`));
+      }
+    }, 30_000);
+
+    const onChunk = (chunk: Buffer) => {
+      buf += chunk.toString('utf8');
+      const m = buf.match(/https?:\/\/127\.0\.0\.1:\d+\/[^\s]+/);
+      if (m && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        const studioUrl = m[0];
+        activeStudioByDir.set(openfilmProjectDir, studioUrl);
+        resolve({ studioUrl });
+      }
+    };
+
+    child.stdout?.on('data', onChunk);
+    child.stderr?.on('data', onChunk);
+    child.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+    child.on('exit', () => {
+      activeStudioByDir.delete(openfilmProjectDir);
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error(`OpenFilm Studio 提前退出：${buf.slice(-400)}`));
+      }
+    });
+  });
 }

@@ -88,6 +88,50 @@ export function DirectorPanel({
   const [approvingOpenFilm, setApprovingOpenFilm] = useState(false);
   const [approveError, setApproveError] = useState<string | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [renderingOpenFilm, setRenderingOpenFilm] = useState(false);
+  const [openingStudio, setOpeningStudio] = useState(false);
+  const [openfilmActionError, setOpenfilmActionError] = useState<string | null>(null);
+
+  const handleRenderOpenFilm = async () => {
+    setRenderingOpenFilm(true);
+    setOpenfilmActionError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/openfilm/render`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((data as { error?: string }).error || `OpenFilm 渲染失败 (${res.status})`);
+      }
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+    } catch (e) {
+      setOpenfilmActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRenderingOpenFilm(false);
+    }
+  };
+
+  const handleOpenOpenFilmStudio = async () => {
+    setOpeningStudio(true);
+    setOpenfilmActionError(null);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/content-first/openfilm/studio`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((data as { error?: string }).error || `启动 OpenFilm Studio 失败 (${res.status})`);
+      }
+      if (data.pipeline) setLatestPipeline(data.pipeline);
+      if (data.studioUrl) {
+        window.open(data.studioUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch (e) {
+      setOpenfilmActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOpeningStudio(false);
+    }
+  };
 
   const handleApproveToOpenFilm = async () => {
     setApprovingOpenFilm(true);
@@ -234,17 +278,79 @@ export function DirectorPanel({
                 <div className="mt-0.5 break-all text-zinc-400"><strong>OpenFilm 目录：</strong>{handoff.openfilmProjectDir}</div>
                 <div className="mt-0.5 break-all text-zinc-400"><strong>提示词文件：</strong>{handoff.openfilmPromptPath}</div>
               </div>
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={renderingOpenFilm}
+                  onClick={() => void handleRenderOpenFilm()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-3 py-1.5 text-[11px] font-medium text-white transition-colors"
+                >
+                  {renderingOpenFilm && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {renderingOpenFilm
+                    ? 'OpenFilm 渲染中（约 30–90 秒）…'
+                    : handoff.renderOutput
+                      ? '重新用 OpenFilm 渲染成片'
+                      : '一键 OpenFilm 渲染成片'}
+                </button>
+                <button
+                  type="button"
+                  disabled={openingStudio}
+                  onClick={() => void handleOpenOpenFilmStudio()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-medium text-sky-200 transition-colors"
+                >
+                  {openingStudio && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {openingStudio ? '启动 Studio 中…' : '打开 OpenFilm Studio'}
+                </button>
                 <button
                   type="button"
                   disabled={approvingOpenFilm}
                   onClick={() => void handleApproveToOpenFilm()}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1 text-[11px] text-zinc-300"
+                  className="rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-300"
                 >
-                  {approvingOpenFilm ? '重新生成中…' : '重新生成 OpenFilm 提示词'}
+                  {approvingOpenFilm ? '重新生成中…' : '重新生成提示词'}
                 </button>
               </div>
+              {handoff.studioUrl && (
+                <div className="text-[11px] text-sky-300 break-all">
+                  Studio 地址：
+                  <a
+                    href={handoff.studioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline hover:text-sky-200"
+                  >
+                    {handoff.studioUrl}
+                  </a>
+                </div>
+              )}
+              {openfilmActionError && (
+                <div className="text-[11px] text-rose-400">{openfilmActionError}</div>
+              )}
             </div>
+
+            {/* Inline OpenFilm Rendered MP4 Player & Download */}
+            {handoff.renderOutput?.outputMp4Url && (
+              <div className="rounded-xl border border-indigo-500/40 bg-zinc-950 p-2.5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-indigo-200">
+                    OpenFilm 已出片（MP4 预览）
+                  </span>
+                  <a
+                    href={`/api/projects/${project.id}/content-first/openfilm/output.mp4?download=1`}
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-medium text-white"
+                  >
+                    下载 MP4
+                  </a>
+                </div>
+                <video
+                  key={handoff.renderOutput.outputMp4Url}
+                  src={handoff.renderOutput.outputMp4Url}
+                  controls
+                  playsInline
+                  className="w-full max-h-[380px] rounded-lg bg-black object-contain"
+                />
+              </div>
+            )}
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 space-y-1.5">
               <div className="text-xs font-semibold text-zinc-200">完整 OpenFilm 剪辑提示词（符合 openfilm/film 规范）</div>
