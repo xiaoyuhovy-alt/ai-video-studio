@@ -231,7 +231,7 @@ export function ProjectPage({ projectId, onBack, onOpenSettings, onOpenDebug }: 
       </header>
 
       {/* Main Three-Column Workspace */}
-      <div className="grid flex-1 min-h-0 overflow-hidden grid-cols-[290px_minmax(0,1fr)_350px]">
+      <div className="grid flex-1 min-h-0 overflow-hidden grid-cols-[290px_minmax(0,1fr)_410px]">
         <AssetPanel
           projectId={project.id}
           assets={assets}

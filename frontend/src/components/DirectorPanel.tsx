@@ -11,6 +11,7 @@ import {
   Link2,
 } from 'lucide-react';
 import { formatDuration } from '../utils/format';
+import { ContentFirstPanel, type ContentFirstPipeline } from './ContentFirstPanel';
 import type {
   Asset,
   EditPlan,
@@ -81,6 +82,9 @@ export function DirectorPanel({
   const [targetDuration, setTargetDuration] = useState<number>(30);
   const [saving, setSaving] = useState(false);
   const [savedTip, setSavedTip] = useState(false);
+  const [activeTab, setActiveTab] = useState<'content_first' | 'edit'>('content_first');
+  const [latestPipeline, setLatestPipeline] = useState<ContentFirstPipeline | null>(null);
+  const [planDecision, setPlanDecision] = useState<'pending' | 'approved' | 'rejected'>('pending');
 
   const videoAssets = assets.filter((a) => a.kind === 'video');
   const analyzedVideos = videoAssets.filter((a) => a.analysisStatus === 'completed');
@@ -101,15 +105,81 @@ export function DirectorPanel({
       <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3 shrink-0">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-indigo-400" />
-          <span className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">AI 导演</span>
+          <span className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">AI 内容导演</span>
         </div>
         <span className="rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[10px] text-indigo-300">
-          Phase 3A · 决策层
+          {activeTab === 'content_first' ? '内容优先 · 唯一上游' : '剪辑方案'}
         </span>
       </div>
 
+      {/* Primary Workflow Switcher: Content-First is always Step 1 */}
+      <div className="grid grid-cols-2 border-b border-zinc-800/80 bg-zinc-950/60 shrink-0 text-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab('content_first')}
+          className={[
+            'py-2 font-medium border-b-2 transition-colors',
+            activeTab === 'content_first'
+              ? 'border-indigo-500 text-indigo-300 bg-indigo-500/10'
+              : 'border-transparent text-zinc-400 hover:text-zinc-200',
+          ].join(' ')}
+        >
+          ① 内容发现与决策
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('edit')}
+          className={[
+            'py-2 font-medium border-b-2 transition-colors',
+            activeTab === 'edit'
+              ? 'border-indigo-500 text-indigo-300 bg-indigo-500/10'
+              : 'border-transparent text-zinc-400 hover:text-zinc-200',
+          ].join(' ')}
+        >
+          ② 剪辑出片{planDecision === 'approved' ? ' ✓' : ''}
+        </button>
+      </div>
+
       <div className="p-4 space-y-4 flex-1">
-        {/* Compact Brief Controls */}
+        {activeTab === 'content_first' ? (
+          <ContentFirstPanel
+            projectId={project.id}
+            planDecision={planDecision}
+            onPipelineChange={(p) => setLatestPipeline(p)}
+            onApprovePlan={(p) => {
+              setLatestPipeline(p);
+              setPlanDecision('approved');
+              setActiveTab('edit');
+            }}
+            onRejectPlan={() => setPlanDecision('rejected')}
+          />
+        ) : (
+          <>
+        {planDecision !== 'approved' && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-200 space-y-1.5">
+            <div className="font-semibold">
+              {latestPipeline?.finalDecision.aborted
+                ? '内容决策判定：不建议生产（PATH_5_ABORT）'
+                : '请先在「① 内容发现与决策」批准 Content Plan'}
+            </div>
+            <div className="text-amber-200/80">
+              {latestPipeline?.finalDecision.aborted
+                ? latestPipeline.finalDecision.reason || '现有素材不足以形成值得观看的内容，已阻止盲目剪辑。'
+                : '主链路要求先基于视频事实发现内容机会并拍板方向，再进入剪辑；如需直接剪辑，请先完成并批准 Content Plan。'}
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('content_first')}
+              className="rounded-lg bg-amber-500/20 hover:bg-amber-500/30 px-2.5 py-1 text-[11px] font-medium text-amber-100"
+            >
+              返回内容发现与决策
+            </button>
+          </div>
+        )}
+
+        {/* Compact Brief Controls (only unlocked after Content Plan approval) */}
+        {planDecision === 'approved' && (
+        <>
         <details open={!activePlan} className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3">
           <summary className="cursor-pointer text-xs font-medium text-zinc-200 select-none">
             项目需求与风格偏好
@@ -413,6 +483,10 @@ export function DirectorPanel({
               </div>
             )}
           </div>
+        )}
+        </>
+        )}
+        </>
         )}
       </div>
     </aside>
