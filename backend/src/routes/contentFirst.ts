@@ -120,10 +120,10 @@ contentFirstRouter.get('/projects/:projectId/content-first/openfilm/output.mp4',
     return;
   }
   if (req.query.download === '1') {
-    res.download(mp4, `${req.params.projectId}_openfilm.mp4`);
+    res.download(mp4, `${req.params.projectId}_openfilm.mp4`, { dotfiles: 'allow' });
     return;
   }
-  res.sendFile(mp4);
+  res.sendFile(mp4, { dotfiles: 'allow' });
 });
 
 /** Launch OpenFilm Studio on the project's handoff directory and return its local URL. */
